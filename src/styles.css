@@ -333,6 +333,7 @@ option:focus-visible {
 .link-icon {
   width: 1rem;
   height: 1rem;
+  flex-shrink: 0;
   fill: currentColor;
 }
 #menu-trigger {
@@ -516,6 +517,9 @@ option:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
+}
+.about-links .portal-label {
+  transform: translateY(1px);
 }
 
 /* Vertical path */

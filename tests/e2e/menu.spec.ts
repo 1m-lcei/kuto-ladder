@@ -158,8 +158,33 @@ test("menu and About layout, dismissal and focus return", async ({
             .count(),
           1,
         );
-        assert.equal(await dialog.locator(".about-links a").count(), 2);
+        assert.equal(await dialog.locator(".about-links a").count(), 3);
+        const portal = dialog.locator(".about-links a").first();
+        await expect(portal).toHaveAccessibleName("ポータルサイト");
+        await expect(portal).toHaveAttribute(
+          "href",
+          "https://1m-lcei.github.io/kei-pinboard/",
+        );
+        await expect(portal).toHaveAttribute("target", "_blank");
+        await expect(portal).toHaveAttribute("rel", "noopener noreferrer");
+        await portal.focus();
+        await expect(portal).toBeFocused();
         await expectIcons(settings, ".about-links");
+        const glyphs = await dialog
+          .locator(".about-links use")
+          .evaluateAll((uses) =>
+            uses.map((use) => {
+              const { width, height } = (use as SVGUseElement).getBBox();
+              return { width, height };
+            }),
+          );
+        assert(
+          glyphs[0]!.width >=
+            Math.max(glyphs[1]!.width, glyphs[2]!.width) * 0.95 &&
+            glyphs[0]!.height >=
+              Math.max(glyphs[1]!.height, glyphs[2]!.height) * 0.88,
+          JSON.stringify(glyphs),
+        );
         const layout = await dialog.evaluate((el) => {
           const rect = el.getBoundingClientRect();
           const icon = el.querySelector<HTMLImageElement>("img")!;
@@ -229,6 +254,30 @@ test("menu and About layout, dismissal and focus return", async ({
       }
     }
   }
+});
+
+test("About portal link opens with Enter", async ({ page, baseURL }) => {
+  const target = "https://1m-lcei.github.io/kei-pinboard/";
+  await page.context().route(target, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/html",
+      body: "<!doctype html>",
+    }),
+  );
+  await page.goto(baseURL!);
+  await page.locator("#menu-trigger").click();
+  await page.locator("#about-trigger").click();
+  const portal = page.getByRole("dialog").getByRole("link", {
+    name: "ポータルサイト",
+  });
+  await portal.focus();
+  await expect(portal).toBeFocused();
+  const popupPromise = page.waitForEvent("popup");
+  await page.keyboard.press("Enter");
+  const popup = await popupPromise;
+  await expect(popup).toHaveURL(target);
+  await popup.close();
 });
 
 test("About light dismiss without native closedBy support", async ({
