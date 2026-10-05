@@ -163,7 +163,7 @@ test("menu and About layout, dismissal and focus return", async ({
         await expect(portal).toHaveAccessibleName("ポータルサイト");
         await expect(portal).toHaveAttribute(
           "href",
-          "https://1m-lcei.github.io/kei-pinboard/",
+          "https://1m-lcei.github.io/",
         );
         await expect(portal).toHaveAttribute("target", "_blank");
         await expect(portal).toHaveAttribute("rel", "noopener noreferrer");
@@ -257,7 +257,7 @@ test("menu and About layout, dismissal and focus return", async ({
 });
 
 test("About portal link opens with Enter", async ({ page, baseURL }) => {
-  const target = "https://1m-lcei.github.io/kei-pinboard/";
+  const target = "https://1m-lcei.github.io/";
   await page.context().route(target, (route) =>
     route.fulfill({
       status: 200,
