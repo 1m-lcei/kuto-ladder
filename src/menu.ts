@@ -5,6 +5,16 @@ const aboutTrigger =
   document.querySelector<HTMLButtonElement>("#about-trigger")!;
 const about = document.querySelector<HTMLDialogElement>("#about-dialog")!;
 
+const printAbout = about
+  .querySelector("section")!
+  .cloneNode(true) as HTMLElement;
+printAbout.classList.add("print-about");
+printAbout.querySelector("#about-title")!.removeAttribute("id");
+for (const decoration of printAbout.querySelectorAll("img, svg, hr")) {
+  decoration.remove();
+}
+document.querySelector("#result")!.after(printAbout);
+
 aboutTrigger.addEventListener("click", () => about.showModal());
 about.addEventListener("close", () => {
   (trigger.hidden ? aboutTrigger : trigger).focus();

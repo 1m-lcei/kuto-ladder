@@ -216,6 +216,86 @@ test("printing reveals every row without animations", async ({
   }
 });
 
+test("printing includes About only when its dialog is open", async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({
+    colorScheme: "dark",
+    reducedMotion: "no-preference",
+  });
+  await page.goto("./");
+  await page.locator("#rank").fill("15001");
+  const rows = page.locator(".rank-step");
+  await expect(rows.first()).toBeVisible();
+  await page.locator("select").selectOption("match-heavy");
+  await expect(rows).toHaveCount(139);
+
+  const printedAbout = page.locator(".print-about");
+  const canPrintPdf = ["chromium", "msedge"].includes(testInfo.project.name);
+  await expect(printedAbout).toBeHidden();
+  await page.locator("#menu-trigger").click();
+  const menu = page.locator("#header-menu:popover-open");
+  await page.emulateMedia({ media: "print" });
+  await expect(printedAbout).toBeHidden();
+  await expect(menu).toHaveCSS("clip-path", "inset(50%)");
+  await page.emulateMedia({ media: null });
+  await expect(menu).toHaveCSS("clip-path", "none");
+  if (canPrintPdf) {
+    await page.pdf({
+      path: testInfo.outputPath("path-with-menu.pdf"),
+      format: "A4",
+    });
+    await expect(menu).toBeVisible();
+  }
+
+  await page.locator("#about-trigger").click();
+  const dialog = page.locator("#about-dialog:modal");
+  const sourceLinks = dialog.locator(".about-links a");
+  const focusedLink = sourceLinks.last();
+  await focusedLink.focus();
+  await expect(printedAbout).toBeHidden();
+  await page.emulateMedia({ media: "print" });
+  await expect(dialog).toHaveCSS("clip-path", "inset(50%)");
+  assert.equal(
+    await dialog.evaluate(
+      (element) => getComputedStyle(element, "::backdrop").clipPath,
+    ),
+    "inset(50%)",
+  );
+  await expect(printedAbout.locator("h2")).toHaveText("このサイトについて");
+  await expect(printedAbout.locator(".about-description")).toHaveText(
+    "「ブルーアーカイブ」非公式ファンサイトです。",
+  );
+  await expect(printedAbout.locator("[id], button, form")).toHaveCount(0);
+  assert.deepEqual(
+    await printedAbout
+      .locator("a")
+      .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+    await sourceLinks.evaluateAll((links) =>
+      links.map((link) => link.getAttribute("href")),
+    ),
+  );
+  assert(
+    await printedAbout.evaluate(
+      (element) =>
+        element.getBoundingClientRect().top >=
+        document.querySelector("#result")!.getBoundingClientRect().bottom,
+    ),
+  );
+
+  await page.emulateMedia({ media: null });
+  await expect(printedAbout).toBeHidden();
+  await expect(dialog).toHaveCSS("clip-path", "none");
+  await expect(focusedLink).toBeFocused();
+  if (canPrintPdf) {
+    await page.pdf({
+      path: testInfo.outputPath("path-with-about.pdf"),
+      format: "A4",
+    });
+    await expect(focusedLink).toBeFocused();
+  }
+});
+
 test("longest path remains interactive with motion enabled", async ({
   page,
   baseURL,

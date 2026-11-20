@@ -486,6 +486,9 @@ option:focus-visible {
 #about-dialog::backdrop {
   background: #0008;
 }
+.print-about {
+  display: none;
+}
 .about-icon {
   display: block;
   max-width: 100%;
@@ -655,6 +658,33 @@ option:focus-visible {
 }
 
 @media print {
+  /* Keep the active overlay and its focus while printing the About copy in flow. */
+  #header-menu,
+  #header-menu::backdrop,
+  #about-dialog,
+  #about-dialog::backdrop {
+    clip-path: inset(50%);
+  }
+  body:has(#about-dialog[open]) .print-about {
+    display: block;
+    max-width: 28rem;
+    margin: 1rem auto 0;
+    break-inside: avoid;
+  }
+  .print-about h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
+  .print-about .about-links {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  .print-about a {
+    color: inherit;
+  }
+  .print-about a::after {
+    content: " " attr(href);
+  }
   .rank-step {
     break-inside: avoid;
   }

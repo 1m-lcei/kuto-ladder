@@ -32,6 +32,7 @@ Repository-specific development instructions belong here.
 - Render the full path, including 138 matches and the terminal row. Reuse
   unchanged rows, preserve input focus and show an alert on rendering failure.
   Printing must include the complete path without animations.
+  When About is open, print its description and links once after the complete path.
 - Preserve native select, popover and dialog behavior and their fallbacks.
   Cover both themes, the 360px layout boundary and 200% text. Strategy changes
   must not resize the input; dialog dismissal must restore focus.
