@@ -16,7 +16,10 @@ test("native validity preserves text and initial empty appearance", async ({
   await expect(input).toHaveAttribute("type", "text");
   await expect(input).toHaveAttribute("inputmode", "numeric");
   await expect(input).toHaveAttribute("aria-describedby", "rank-hint");
-  await expect(page.locator("form")).toHaveAttribute("novalidate", "");
+  await expect(page.locator("form.rank-card")).toHaveAttribute(
+    "novalidate",
+    "",
+  );
   await page.clock.install();
   await page.clock.pauseAt(Date.now() + 1000);
   for (const value of [

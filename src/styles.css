@@ -518,6 +518,17 @@ option:focus-visible {
 .about-links .portal-label {
   transform: translateY(1px);
 }
+.about-dismiss {
+  margin-block-start: 1rem;
+  text-align: end;
+}
+.about-dismiss button {
+  padding: 0.375rem 1rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  cursor: pointer;
+}
 
 /* Vertical path */
 #result {

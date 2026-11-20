@@ -60,7 +60,10 @@ test("menu stays within a short viewport at 200% text", async ({ page }) => {
   const menu = page.locator("#header-menu");
   await expect(menu).toBeInViewport({ ratio: 1 });
   await page.locator("#about-trigger").click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "閉じる" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#menu-trigger")).toBeFocused();
 });
 
 test("ordinary settings and focus return without Popover", async ({
@@ -88,7 +91,7 @@ test("ordinary settings and focus return without Popover", async ({
   );
   await ordinary.locator("#about-trigger").click();
   await ordinary.locator("#about-dialog").waitFor({ state: "visible" });
-  await ordinary.keyboard.press("Escape");
+  await ordinary.getByRole("button", { name: "閉じる" }).press("Enter");
   await expect(ordinary.locator("#about-dialog")).toBeHidden();
   await expect(ordinary.locator("#about-trigger")).toBeFocused();
 });
@@ -162,7 +165,6 @@ test("menu and About layout, dismissal and focus return", async ({
           await dialog.innerText(),
           /「ブルーアーカイブ」非公式ファンサイトです。/,
         );
-        assert.equal(await dialog.locator("[style], button, form").count(), 0);
         assert.equal(
           await settings
             .getByRole("dialog", { name: "このサイトについて" })
