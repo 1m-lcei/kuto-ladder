@@ -12,7 +12,7 @@ test("anchor fallback follows resize and scroll at 200% text", async ({
   await fallback.addInitScript(() => {
     const supports = CSS.supports.bind(CSS);
     CSS.supports = (property: string, value?: string) =>
-      property === "position-anchor"
+      property === "position-area"
         ? false
         : value === undefined
           ? supports(property)
@@ -21,7 +21,7 @@ test("anchor fallback follows resize and scroll at 200% text", async ({
   await fallback.goto(url);
   await fallback.addStyleTag({
     content:
-      "#header-menu {position-anchor:auto;translate:none;} :root {font-size:200%;}",
+      "#header-menu[popover] {position-area:none;} :root {font-size:200%;}",
   });
   await fallback.locator("#rank").fill("15001");
   await fallback.locator(".rank-step").first().waitFor();
@@ -50,6 +50,17 @@ test("anchor fallback follows resize and scroll at 200% text", async ({
   }
   await fallback.keyboard.press("Escape");
   await fallback.locator("#header-menu").waitFor({ state: "hidden" });
+});
+
+test("menu stays within a short viewport at 200% text", async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 240 });
+  await page.goto("./");
+  await page.addStyleTag({ content: ":root {font-size:200%}" });
+  await page.locator("#menu-trigger").click();
+  const menu = page.locator("#header-menu");
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  await page.locator("#about-trigger").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
 });
 
 test("ordinary settings and focus return without Popover", async ({

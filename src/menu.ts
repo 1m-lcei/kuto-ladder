@@ -26,7 +26,7 @@ if (!("closedBy" in HTMLDialogElement.prototype)) {
 
 if ("showPopover" in HTMLElement.prototype) {
   trigger.hidden = false;
-  if (!CSS.supports("position-anchor", "--header-menu-anchor")) {
+  if (!CSS.supports("position-area", "bottom span-left")) {
     const position = () => {
       const rect = trigger.getBoundingClientRect();
       const { width, height } = menu.getBoundingClientRect();

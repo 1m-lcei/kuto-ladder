@@ -343,9 +343,7 @@ option:focus-visible {
   position: fixed;
   position-anchor: --header-menu-anchor;
   inset: auto;
-  top: anchor(bottom);
-  left: anchor(right);
-  translate: -100% 0;
+  margin: 0;
   width: 14rem;
   max-width: calc(100% - 2rem);
   max-height: 100%;
@@ -357,6 +355,11 @@ option:focus-visible {
   background: var(--surface);
   color: var(--text);
   font-size: 0.875rem;
+}
+#header-menu[popover] {
+  position-area: bottom span-left;
+  align-self: start;
+  justify-self: end;
 }
 .menu-item {
   display: flex;
@@ -430,7 +433,6 @@ option:focus-visible {
 }
 #header-menu.menu-inline {
   position: static;
-  translate: none;
   width: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -456,11 +458,6 @@ option:focus-visible {
         transform: translateY(-0.25rem);
       }
     }
-  }
-}
-@supports not (position-anchor: --header-menu-anchor) {
-  #header-menu {
-    translate: none;
   }
 }
 @media (hover: hover) {
