@@ -161,9 +161,9 @@ test("menu and About layout, dismissal and focus return", async ({
         );
         assert(await dialog.evaluate((el) => el.matches(":modal")));
         assert.equal(await settings.locator("#header-menu").isVisible(), false);
-        assert.match(
-          await dialog.innerText(),
-          /「ブルーアーカイブ」非公式ファンサイトです。/,
+        await expect(dialog).toContainText(
+          "「ブルーアーカイブ」非公式ファンサイトです。",
+          { useInnerText: true },
         );
         assert.equal(
           await settings

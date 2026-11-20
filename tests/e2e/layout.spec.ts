@@ -176,7 +176,9 @@ test("printing reveals every row without animations", async ({
   await page.emulateMedia({ media: "print", reducedMotion: "no-preference" });
   await expectIcons(page, ".rank-range");
   assert.equal(await page.locator(".rank-step").count(), 139);
-  assert.equal(await page.locator(".rank-number").last().innerText(), "1位");
+  await expect(page.locator(".rank-number").last()).toHaveText("1位", {
+    useInnerText: true,
+  });
   assert(
     await page.locator(".rank-step").evaluateAll((rows) =>
       rows.every((row) => {
@@ -406,10 +408,9 @@ test("reduced motion and unsupported CSS/select fallbacks", async ({
         /登頂[\s\S]*2位狙い[\s\S]*最多対戦/,
       );
       await plain.locator("select").selectOption("target-second");
-      assert.equal(
-        await plain.locator(".rank-number").last().innerText(),
-        "2位",
-      );
+      await expect(plain.locator(".rank-number").last()).toHaveText("2位", {
+        useInnerText: true,
+      });
     } else if (
       await plain.evaluate(() => CSS.supports("appearance", "base-select"))
     ) {
@@ -441,9 +442,9 @@ test("JavaScript-disabled notice stays readable and its icon renders", async ({
     await page.goto(baseURL!);
     assert(await page.locator("noscript p").isVisible());
     await expectIcons(page, "noscript");
-    assert.match(
-      await page.locator("noscript p").innerText(),
+    await expect(page.locator("noscript p")).toContainText(
       /JavaScriptが無効.*再読み込み/,
+      { useInnerText: true },
     );
     assert(
       await page.evaluate(

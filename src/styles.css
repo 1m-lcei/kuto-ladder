@@ -240,7 +240,6 @@ select {
       }
     }
   }
-  /* biome-ignore lint/correctness/noUnknownTypeSelector: valid element */
   select button selectedcontent {
     display: inline-flex;
     align-items: center;
