@@ -6,6 +6,7 @@ import type { PathStrategy } from "./rank-rules";
 import { loadConfig, saveConfig } from "./settings";
 
 const input = document.querySelector<HTMLInputElement>("#rank")!;
+const form = input.form!;
 const select = document.querySelector<HTMLSelectElement>(
   "select[name=strategy]",
 )!;
@@ -13,10 +14,8 @@ const result = document.querySelector<HTMLElement>("#result")!;
 const rowTemplate = document.querySelector<HTMLTemplateElement>("#path-step")!;
 const alertTemplate =
   document.querySelector<HTMLTemplateElement>("#result-alert")!;
-let strategy: PathStrategy = loadConfig().strategy ?? "efficient";
 let rank: number | null = null;
-let composing = false;
-let timer: ReturnType<typeof setTimeout>;
+let timer: ReturnType<typeof setTimeout> | undefined;
 
 function alert(message: string) {
   const fragment = alertTemplate.content.cloneNode(true) as DocumentFragment;
@@ -26,6 +25,7 @@ function alert(message: string) {
 
 function render() {
   try {
+    const strategy = select.value as PathStrategy;
     const path = rank === null ? [] : calculatePath(rank, strategy);
     if (!path.length) {
       result.replaceChildren();
@@ -73,27 +73,31 @@ function render() {
 
 function schedule() {
   clearTimeout(timer);
-  if (composing) return;
+  if (form.classList.contains("composing")) return;
   timer = setTimeout(() => {
+    timer = undefined;
     rank = input.validity.valid ? Number(input.value.normalize("NFKC")) : null;
     render();
   }, 200);
 }
 input.addEventListener("input", schedule);
 input.addEventListener("compositionstart", () => {
-  composing = true;
+  form.classList.add("composing");
   clearTimeout(timer);
 });
 input.addEventListener("compositionend", () => {
-  composing = false;
+  form.classList.remove("composing");
   schedule();
 });
-select.value = strategy;
+select.value = loadConfig().strategy ?? "efficient";
 select.addEventListener("change", () => {
-  strategy = select.value as PathStrategy;
   render();
-  saveConfig({ strategy });
+  saveConfig({ strategy: select.value as PathStrategy });
 });
-document
-  .querySelector("form")!
-  .addEventListener("submit", (event) => event.preventDefault());
+form.addEventListener("submit", (event) => event.preventDefault());
+input.disabled = false;
+select.disabled = false;
+// Browsers can restore control values after the module runs, without an input event.
+window.addEventListener("pageshow", () => {
+  if (timer === undefined) schedule();
+});

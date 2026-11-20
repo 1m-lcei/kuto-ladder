@@ -6,9 +6,69 @@ import { expectIcons } from "./helpers";
 
 const data = referenceData();
 
+test("rank controls accept interaction once the delayed module is ready", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/*.js", async (route) => {
+    await ready;
+    await route.continue();
+  });
+  await page.goto("./", { waitUntil: "commit" });
+  const input = page.locator("#rank");
+  const select = page.locator("select[name=strategy]");
+  const url = page.url();
+  try {
+    await expect(input).toBeDisabled();
+    await expect(select).toBeDisabled();
+    await input.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(url);
+  } finally {
+    release();
+  }
+  await expect(select).toBeEnabled();
+  await select.selectOption("target-second");
+  await input.fill("０1２3");
+  await input.press("Enter");
+  await expect(page).toHaveURL(url);
+  await expect(input).toHaveValue("０1２3");
+  await expect(input).toBeFocused();
+  await expect(page.locator(".rank-number").first()).toHaveText("123位");
+  await expect(page.locator(".rank-number").last()).toHaveText("2位");
+});
+
+test("history navigation and reload render restored form values", async ({
+  page,
+  browserName,
+}) => {
+  await page.goto("./");
+  const input = page.locator("#rank");
+  const first = page.locator(".rank-number").first();
+  await page.locator("select[name=strategy]").selectOption("target-second");
+  await input.fill("０1２3");
+  await expect(first).toHaveText("123位");
+  await page.goto("./favicon.svg");
+  await page.goBack();
+  await expect(input).toHaveValue("０1２3");
+  await expect(first).toHaveText("123位");
+  await expect(page.locator(".rank-number").last()).toHaveText("2位");
+
+  if (browserName === "firefox") {
+    await input.fill("15001");
+    await page.reload();
+    await expect(input).toHaveValue("15001");
+    await expect(first).toHaveText("15001位");
+  }
+});
+
 test("native validity preserves text and initial empty appearance", async ({
   page,
 }) => {
+  await page.clock.install();
   await page.goto("./");
   const input = page.locator("#rank");
   await expect(page.locator("#rank-hint")).toBeHidden();
@@ -20,7 +80,6 @@ test("native validity preserves text and initial empty appearance", async ({
     "novalidate",
     "",
   );
-  await page.clock.install();
   await page.clock.pauseAt(Date.now() + 1000);
   for (const value of [
     "",
@@ -72,17 +131,23 @@ test("native validity preserves text and initial empty appearance", async ({
 test("debounce, composition and strategy changes use the last completed parse", async ({
   page,
 }) => {
-  await page.goto("./");
   await page.clock.install();
+  await page.goto("./");
   await page.clock.pauseAt(Date.now() + 1000);
   const input = page.locator("#rank");
   const first = page.locator(".rank-number").first();
   await input.fill("123");
-  await page.clock.runFor(199);
+  await page.clock.runFor(100);
+  await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+  await page.clock.runFor(99);
   await expect(page.locator(".rank-step")).toHaveCount(0);
   await page.clock.runFor(1);
   await expect(first).toHaveText("123位");
   await input.fill("124");
+  const [border, outline] = await input.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return [style.borderColor, style.outlineColor] as const;
+  });
   await page.clock.runFor(100);
   await input.evaluate((el) =>
     el.dispatchEvent(
@@ -97,6 +162,10 @@ test("debounce, composition and strategy changes use the last completed parse", 
   });
   await page.clock.runFor(500);
   await expect(first).toHaveText("123位");
+  await expect(input).toHaveCSS("border-color", border);
+  await expect(input).toHaveCSS("outline-color", outline);
+  await expect(page.locator("#rank-hint")).toBeHidden();
+  await expect(page.getByRole("alert")).toHaveCount(0);
   await page.locator("select").selectOption("match-heavy");
   await expect(first).toHaveText("123位");
   await input.evaluate((el) =>
@@ -104,6 +173,7 @@ test("debounce, composition and strategy changes use the last completed parse", 
       new CompositionEvent("compositionend", { bubbles: true, data: "１" }),
     ),
   );
+  await expect(page.locator("#rank-hint")).toBeVisible();
   await page.clock.runFor(199);
   await expect(first).toHaveText("123位");
   await page.clock.runFor(1);
