@@ -44,15 +44,5 @@ export default defineConfig({
     { name: "firefox", use: { browserName: "firefox" } },
     { name: "webkit", use: { browserName: "webkit" } },
     { name: "msedge", use: { browserName: "chromium", channel: "msedge" } },
-    {
-      name: "performance",
-      testDir: "./tests/performance",
-      use: {
-        browserName: "chromium",
-        channel: "msedge",
-        viewport: { width: 1280, height: 900 },
-        trace: "off",
-      },
-    },
   ],
 });

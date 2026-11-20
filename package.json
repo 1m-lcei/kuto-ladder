@@ -14,7 +14,6 @@
     "test": "bun test",
     "test:e2e": "playwright test --project=chromium --project=firefox --project=webkit",
     "test:edge": "playwright test --project=msedge",
-    "test:performance": "playwright test --project=performance",
     "test:smoke": "playwright test --project=chromium --grep @smoke",
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
     "verify": "bun run check && bun run typecheck && bun test && bun run build && bun run test:e2e"

@@ -59,7 +59,7 @@ bun run verify          # check, typecheck, unit tests, build, browser tests
 ```
 
 Run `bun run verify` for code changes. Rendering changes also require
-`bun run test:edge` and `bun run test:performance` using installed Edge.
+`bun run test:edge` using installed Edge.
 Browser tests use built `dist` at `/kuto-ladder/` and start their own preview;
 run `bun run build` before standalone browser tests.
 

@@ -48,7 +48,6 @@ function render() {
             : "";
       const key = `${current}:${step?.nextRankRange.join(",") ?? ""}:${tone}`;
       const existing = list.children[index] as HTMLLIElement | undefined;
-      // Keep unchanged rows: rebuilding 139 rows exceeded the throttled update budget.
       if (existing?.dataset.step === key) continue;
       const fragment = rowTemplate.content.cloneNode(true) as DocumentFragment;
       const row = fragment.querySelector("li")!;
