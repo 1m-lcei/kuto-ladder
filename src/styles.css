@@ -464,11 +464,19 @@ select:focus {
 }
 
 /* About dialog */
+@media screen {
+  /* The stable root gutter keeps the page in place even when the backdrop
+     cannot contain scrolling. Leave the entire document available to print. */
+  :root:has(#about-dialog[open]) {
+    overflow: hidden;
+  }
+}
 #about-dialog {
   width: min(28rem, calc(100% - 2rem));
   max-height: calc(100% - 2rem);
   padding: 1.5rem;
   overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--muted);
   border-radius: 1rem;
   corner-shape: squircle;
@@ -476,6 +484,8 @@ select:focus {
   color: var(--text);
 }
 #about-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
   background: #0008;
 }
 .print-about {

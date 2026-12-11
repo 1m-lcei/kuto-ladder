@@ -3,6 +3,68 @@ import assert from "node:assert/strict";
 import { expect, test } from "playwright/test";
 import { capture, expectIcons } from "./helpers";
 
+test("Tab leaves the menu in either direction without obscuring focus", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const trigger = page.locator("#menu-trigger");
+  const menu = page.locator("#header-menu");
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    await trigger.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(menu.locator("input:checked")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#about-trigger")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#rank")).toBeFocused();
+    await expect(menu).toBeHidden();
+    await page.keyboard.press("Tab");
+    await expect(page.locator("select")).toBeFocused();
+  }
+
+  await trigger.press("Enter");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(trigger).toBeFocused();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.locator("#theme-toggle")).toBeFocused();
+  await expect(menu).toBeHidden();
+  await trigger.press("Enter");
+  await page.mouse.click(1, 1);
+  await expect(menu).toBeHidden();
+});
+
+test("About scrolls independently of the full path", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 280 });
+  await page.goto("./");
+  await page.locator("select").selectOption("match-heavy");
+  await page.locator("#rank").fill("15001");
+  await page.locator(".rank-step").first().waitFor();
+  const trigger = page.locator("#menu-trigger");
+  await page.evaluate(() => window.scrollTo(0, 8));
+  await trigger.click();
+  const background = () =>
+    page.evaluate(() => [window.scrollY, document.body.clientWidth]);
+  const before = await background();
+  await page.locator("#about-trigger").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.evaluate((el) => el.scrollTo(0, 0));
+  await page.mouse.move(1, 1);
+  await page.mouse.wheel(0, 550);
+  await dialog.hover();
+  await page.mouse.wheel(0, 120);
+  await expect
+    .poll(() => dialog.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+  expect(await background()).toEqual(before);
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  expect(await background()).toEqual(before);
+});
+
 test("anchor fallback follows resize and scroll at 200% text", async ({
   page: fallback,
   baseURL,
@@ -313,6 +375,21 @@ test("About light dismiss without native closedBy support", async ({
   await fallbackDialog.locator(".about-icon").click();
   await fallbackDialog.click({ position: { x: 20, y: 20 } });
   assert(await fallbackDialog.isVisible());
+  await noLightDismiss.mouse.down();
+  await noLightDismiss.mouse.move(1, 1, { steps: 5 });
+  await noLightDismiss.mouse.up();
+  await expect(fallbackDialog).toBeVisible();
+
+  const backdrop = { clientX: 1, clientY: 1, pointerId: 1 };
+  await fallbackDialog.dispatchEvent("pointerdown", backdrop);
+  await fallbackDialog.dispatchEvent("pointerup", {
+    ...backdrop,
+    pointerId: 2,
+  });
+  await expect(fallbackDialog).toBeVisible();
+  await fallbackDialog.dispatchEvent("pointercancel", backdrop);
+  await fallbackDialog.dispatchEvent("pointerup", backdrop);
+  await expect(fallbackDialog).toBeVisible();
   await noLightDismiss.mouse.click(1, 1);
   await fallbackDialog.waitFor({ state: "hidden" });
   await noLightDismiss.waitForFunction(

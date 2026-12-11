@@ -20,22 +20,43 @@ about.addEventListener("close", () => {
   (trigger.hidden ? aboutTrigger : trigger).focus();
 });
 if (!("closedBy" in HTMLDialogElement.prototype)) {
-  about.addEventListener("click", (event) => {
-    if (event.target !== about) return;
+  const onBackdrop = (event: PointerEvent) => {
+    if (event.target !== about) return false;
     const rect = about.getBoundingClientRect();
-    if (
+    return (
       event.clientX < rect.left ||
       event.clientX > rect.right ||
       event.clientY < rect.top ||
       event.clientY > rect.bottom
-    ) {
-      about.close();
-    }
+    );
+  };
+  let backdropPointer: number | undefined;
+  about.addEventListener("pointerdown", (event) => {
+    backdropPointer =
+      event.button === 0 && onBackdrop(event) ? event.pointerId : undefined;
+  });
+  about.addEventListener("pointercancel", () => {
+    backdropPointer = undefined;
+  });
+  about.addEventListener("pointerup", (event) => {
+    if (event.pointerId !== backdropPointer) return;
+    backdropPointer = undefined;
+    if (onBackdrop(event)) about.close();
   });
 }
 
 if ("showPopover" in HTMLElement.prototype) {
   trigger.hidden = false;
+  document.addEventListener("focusin", ({ target }) => {
+    if (
+      target instanceof Node &&
+      !trigger.contains(target) &&
+      !menu.contains(target) &&
+      menu.matches(":popover-open")
+    ) {
+      menu.hidePopover();
+    }
+  });
   if (!CSS.supports("position-area", "bottom span-left")) {
     const position = () => {
       const rect = trigger.getBoundingClientRect();
