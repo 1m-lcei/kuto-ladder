@@ -155,12 +155,16 @@ select:focus {
   color: var(--error);
   font-size: 0.75rem;
 }
-.rank-card:not(.composing):has(#rank:invalid:not(:placeholder-shown))
+.rank-card:not(.composing):is(
+    .invalid-rank,
+    :has(#rank:invalid:not(:placeholder-shown))
+  )
   #rank-hint {
   display: flex;
 }
 @media (prefers-reduced-motion: no-preference) {
-  @supports (interpolate-size: allow-keywords) and
+  @supports selector(:has(*)) and
+    (interpolate-size: allow-keywords) and
     (transition-behavior: allow-discrete) {
     .rank-card:not(.composing) #rank-hint {
       interpolate-size: allow-keywords;
@@ -401,14 +405,16 @@ select:focus {
 .theme-options label + label {
   border-inline-start: 1px solid var(--muted);
 }
-.theme-options input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: inherit;
+@supports selector(:has(*)) {
+  .theme-options input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
 }
 .theme-options label:has(:checked) {
   background: var(--primary);
@@ -467,7 +473,7 @@ select:focus {
 @media screen {
   /* The stable root gutter keeps the page in place even when the backdrop
      cannot contain scrolling. Leave the entire document available to print. */
-  :root:has(#about-dialog[open]) {
+  :root:is(.about-open, :has(#about-dialog[open])) {
     overflow: hidden;
   }
 }
@@ -686,7 +692,7 @@ option:focus-visible {
   #about-dialog::backdrop {
     clip-path: inset(50%);
   }
-  body:has(#about-dialog[open]) .print-about {
+  :root:is(.about-open, :has(#about-dialog[open])) .print-about {
     display: block;
     max-width: 28rem;
     margin: 1rem auto 0;

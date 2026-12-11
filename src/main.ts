@@ -8,6 +8,7 @@ import { loadConfig, saveConfig } from "./settings";
 const input = document.querySelector<HTMLInputElement>("#rank")!;
 const printRank = document.querySelector<HTMLElement>(".print-rank")!;
 const form = input.form!;
+const supportsHas = CSS.supports("selector(:has(*))");
 const select = document.querySelector<HTMLSelectElement>(
   "select[name=strategy]",
 )!;
@@ -84,6 +85,12 @@ function parseRank() {
 }
 function schedule() {
   if (form.classList.contains("composing")) return;
+  if (!supportsHas) {
+    form.classList.toggle(
+      "invalid-rank",
+      !!input.value && !input.validity.valid,
+    );
+  }
   clearTimeout(timer);
   timer = setTimeout(parseRank, 200);
 }

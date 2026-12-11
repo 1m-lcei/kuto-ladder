@@ -15,8 +15,13 @@ for (const decoration of printAbout.querySelectorAll("img, svg, hr")) {
 }
 document.querySelector("#result")!.after(printAbout);
 
-aboutTrigger.addEventListener("click", () => about.showModal());
+const supportsHas = CSS.supports("selector(:has(*))");
+aboutTrigger.addEventListener("click", () => {
+  about.showModal();
+  if (!supportsHas) document.documentElement.classList.add("about-open");
+});
 about.addEventListener("close", () => {
+  if (!supportsHas) document.documentElement.classList.remove("about-open");
   (trigger.hidden ? aboutTrigger : trigger).focus();
 });
 if (!("closedBy" in HTMLDialogElement.prototype)) {

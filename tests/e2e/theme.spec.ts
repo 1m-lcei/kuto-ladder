@@ -241,6 +241,53 @@ for (const config of [
   });
 }
 
+test("native controls, validation and About work without :has()", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    const supports = CSS.supports.bind(CSS);
+    CSS.supports = (condition: string, value?: string) =>
+      value === undefined
+        ? !condition.includes(":has(") && supports(condition)
+        : supports(condition, value);
+  });
+  await page.route("**/*.css", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      body: (await response.text()).replaceAll(":has(", ":unsupported-has("),
+    });
+  });
+  await page.goto("./");
+  const input = page.locator("#rank");
+  const hint = page.locator("#rank-hint");
+  await expect(hint).toBeHidden();
+  await input.fill("15002");
+  await expect(hint).toBeVisible();
+  await input.dispatchEvent("compositionstart");
+  await expect(hint).toBeHidden();
+  await input.dispatchEvent("compositionend");
+  await expect(hint).toBeVisible();
+  await input.fill("２");
+  await expect(hint).toBeHidden();
+
+  await page.locator("#menu-trigger").click();
+  const dark = page.getByRole("radio", { name: "ダーク" });
+  await expect(dark).toHaveCSS("opacity", "1");
+  await dark.check();
+  await expect(dark).toBeChecked();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+  await page.locator("#about-trigger").click();
+  await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".print-about")).toBeVisible();
+  await page.emulateMedia({ media: null });
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#menu-trigger")).toBeFocused();
+  await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
+});
+
 test("unavailable storage leaves all controls working", async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(window, "localStorage", {
