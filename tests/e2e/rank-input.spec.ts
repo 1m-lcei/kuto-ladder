@@ -281,6 +281,32 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+test("only the short route summary is live and guidance follows the path", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const status = page.getByRole("status");
+  const guide = page.locator(".path-guide");
+  await expect(status).toBeEmpty();
+  await expect(guide).toBeHidden();
+  await page.locator("select").selectOption("match-heavy");
+  await page.locator("#rank").fill("１５００１");
+  await expect(status).toHaveText("15001位から1位まで138戦");
+  await expect(guide).toContainText("開始順位を入れ直して");
+  await expect(guide).toBeVisible();
+  await expect(page.getByRole("list").getByRole("listitem")).toHaveCount(139);
+  await expect(
+    page.locator('[aria-live] .rank-step, [role="status"] .rank-step'),
+  ).toHaveCount(0);
+  await page.locator("#rank").fill("3");
+  await page.locator("select").selectOption("target-second");
+  await expect(status).toHaveText("3位から2位まで1戦");
+  await page.locator("#rank").fill("2");
+  await expect(status).toBeEmpty();
+  await expect(guide).toBeHidden();
+  await expect(page.locator("#result")).toBeEmpty();
+});
+
 test("rendering exceptions replace the previous path with an alert", async ({
   page,
 }) => {
@@ -300,6 +326,8 @@ test("rendering exceptions replace the previous path with an alert", async ({
   await expect(page.locator("#result [role=alert]")).toContainText(
     "test rendering failure",
   );
+  await expect(page.getByRole("status")).toBeEmpty();
+  await expect(page.locator(".path-guide")).toBeHidden();
   await expect(page.locator(".rank-step")).toHaveCount(0);
   await expectIcons(page, ".result-alert");
   expect(errors).toEqual([]);

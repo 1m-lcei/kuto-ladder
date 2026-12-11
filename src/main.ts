@@ -13,6 +13,7 @@ const select = document.querySelector<HTMLSelectElement>(
   "select[name=strategy]",
 )!;
 const result = document.querySelector<HTMLElement>("#result")!;
+const summary = document.querySelector<HTMLElement>("#path-summary")!;
 const rowTemplate = document.querySelector<HTMLTemplateElement>("#path-step")!;
 const alertTemplate =
   document.querySelector<HTMLTemplateElement>("#result-alert")!;
@@ -20,6 +21,7 @@ let rank: number | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function alert(message: string) {
+  summary.textContent = "";
   const fragment = alertTemplate.content.cloneNode(true) as DocumentFragment;
   fragment.querySelector("span")!.textContent = message;
   result.replaceChildren(fragment);
@@ -30,18 +32,21 @@ function render() {
     const strategy = select.value as PathStrategy;
     const path = rank === null ? [] : calculatePath(rank, strategy);
     if (!path.length) {
+      summary.textContent = "";
       result.replaceChildren();
       return;
     }
-    const list = result.querySelector("ol") ?? document.createElement("ol");
-    list.className = "rank-path";
+    const target = strategy === "target-second" ? 2 : 1;
+    let list = result.querySelector("ol");
+    if (!list) {
+      list = document.createElement("ol");
+      list.className = "rank-path";
+      // Preserve list semantics in Safari with list-style: none.
+      list.setAttribute("role", "list");
+    }
     for (let index = 0; index <= path.length; index++) {
       const step = path[index];
-      const current = step
-        ? step.currentRank
-        : strategy === "target-second"
-          ? 2
-          : 1;
+      const current = step?.currentRank ?? target;
       const tone =
         index < 6
           ? "primary"
@@ -68,6 +73,8 @@ function render() {
     while (list.children.length > path.length + 1)
       list.lastElementChild!.remove();
     if (!list.isConnected) result.replaceChildren(list);
+    const message = `${rank}位から${target}位まで${path.length}戦`;
+    if (summary.textContent !== message) summary.textContent = message;
   } catch (error) {
     alert(`エラー: ${error instanceof Error ? error.message : String(error)}`);
   }

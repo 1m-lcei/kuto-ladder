@@ -139,7 +139,11 @@
           <span>2〜15001の整数を入力してください。</span>
         </p>
       </form>
-      <article id="result" aria-live="polite"></article>
+      <div class="path-intro">
+        <p id="path-summary" role="status"></p>
+        <p class="path-guide">括弧内は次に狙える順位です。次の行と違う順位になったら、開始順位を入れ直してください。</p>
+      </div>
+      <article id="result"></article>
     </main>
   </div>
   <dialog id="about-dialog" aria-labelledby="about-title" closedby="any">
