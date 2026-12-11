@@ -20,12 +20,15 @@ for (const strategy of ["efficient", "target-second", "match-heavy"] as const) {
   }, 30000);
 }
 
-test("generated data is reproducible and every boundary encodes the old cost", () => {
-  expect(generateBoundaries()).toEqual(boundaries);
+test("generated data is reproducible and every boundary encodes the old cost", async () => {
+  const committed = await Bun.file(
+    new URL("../../src/generated/rank-boundaries.json", import.meta.url),
+  ).text();
+  expect(committed).toBe(JSON.stringify(generateBoundaries()));
   expect(Object.values(boundaries).map((values) => values.length)).toEqual([
     24, 139, 24,
   ]);
-  expect(JSON.stringify(boundaries).length).toBe(795);
+  expect(committed.length).toBe(795);
   for (const strategy of Object.keys(
     boundaries,
   ) as (keyof typeof boundaries)[]) {
