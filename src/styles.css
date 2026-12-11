@@ -118,6 +118,12 @@ h1 {
 .rank-entry label {
   white-space: nowrap;
 }
+select {
+  width: 7.375rem;
+  max-width: 100%;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 #rank,
 select {
   height: 2.5rem;
@@ -179,12 +185,6 @@ select:focus {
       }
     }
   }
-}
-select {
-  width: 7.375rem;
-  max-width: 100%;
-  flex-shrink: 0;
-  white-space: nowrap;
 }
 @supports (appearance: base-select) {
   select,
@@ -296,13 +296,6 @@ select {
 }
 .icon-button[hidden] {
   display: none;
-}
-.icon-button:focus-visible,
-.menu-item:focus-visible,
-#about-dialog a:focus-visible,
-option:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
 }
 .theme-toggle svg {
   width: 1.5rem;
@@ -533,6 +526,14 @@ option:focus-visible {
   border-radius: 0.5rem;
   background: var(--surface);
   cursor: pointer;
+}
+
+.icon-button:focus-visible,
+.menu-item:focus-visible,
+#about-dialog a:focus-visible,
+option:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 /* Vertical path */
