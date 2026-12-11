@@ -1,8 +1,8 @@
 // biome-ignore-all lint/style/noNonNullAssertion: The static application owns these elements.
 import assert from "node:assert/strict";
-import { writeFile } from "node:fs/promises";
 import { expect, test } from "playwright/test";
 import { capture, expectIcons } from "./helpers";
+import { expectPathPdf } from "./print";
 
 for (const dark of [false, true]) {
   for (const fontSize of ["100%", "200%"]) {
@@ -236,15 +236,12 @@ test("printing reveals every row without animations", async ({
     /-50%/,
   );
   if (engine === "chromium" || engine === "msedge") {
-    await page.pdf({
+    const pdf = await page.pdf({
       path: testInfo.outputPath("path.pdf"),
       format: "A4",
       printBackground: true,
     });
-    await writeFile(
-      testInfo.outputPath("print-rows.json"),
-      JSON.stringify(await page.locator(".rank-detail").allTextContents()),
-    );
+    await expectPathPdf(page, pdf, 15001);
   }
 });
 
@@ -273,10 +270,11 @@ test("printing includes About only when its dialog is open", async ({
   await page.emulateMedia({ media: null });
   await expect(menu).toHaveCSS("clip-path", "none");
   if (canPrintPdf) {
-    await page.pdf({
+    const pdf = await page.pdf({
       path: testInfo.outputPath("path-with-menu.pdf"),
       format: "A4",
     });
+    await expectPathPdf(page, pdf, 15001);
     await expect(menu).toBeVisible();
   }
 
@@ -320,10 +318,11 @@ test("printing includes About only when its dialog is open", async ({
   await expect(dialog).toHaveCSS("clip-path", "none");
   await expect(focusedLink).toBeFocused();
   if (canPrintPdf) {
-    await page.pdf({
+    const pdf = await page.pdf({
       path: testInfo.outputPath("path-with-about.pdf"),
       format: "A4",
     });
+    await expectPathPdf(page, pdf, 15001, true);
     await expect(focusedLink).toBeFocused();
   }
 });

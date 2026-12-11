@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "playwright/test";
+import { expectPathPdf } from "./print";
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install();
@@ -26,10 +27,14 @@ async function expectPrintedRank(page: Page, rank: number | null) {
 
 test("printing flushes pending valid and invalid input without rewriting it", async ({
   page,
+  browserName,
 }) => {
   const input = page.locator("#rank");
   await input.fill("０1２");
   await expect(page.locator(".rank-number").first()).toHaveText("15001位");
+  if (browserName === "chromium") {
+    await expectPathPdf(page, await page.pdf({ format: "A4" }), 12);
+  }
   await expectPrintedRank(page, 12);
   await expect(input).toHaveValue("０1２");
   await expect(input).toBeFocused();
