@@ -488,6 +488,7 @@ select:focus {
   overscroll-behavior: contain;
   background: #0008;
 }
+.print-rank,
 .print-about {
   display: none;
 }
@@ -668,6 +669,16 @@ option:focus-visible {
 }
 
 @media print {
+  /* Keep focus and the in-progress IME text intact. */
+  #rank {
+    flex: 0 0 0;
+    padding: 0;
+    border: 0;
+    clip-path: inset(50%);
+  }
+  .print-rank {
+    display: block;
+  }
   /* Keep the active overlay and its focus while printing the About copy in flow. */
   #header-menu,
   #header-menu::backdrop,

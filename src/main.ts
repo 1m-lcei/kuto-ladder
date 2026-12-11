@@ -6,6 +6,7 @@ import type { PathStrategy } from "./rank-rules";
 import { loadConfig, saveConfig } from "./settings";
 
 const input = document.querySelector<HTMLInputElement>("#rank")!;
+const printRank = document.querySelector<HTMLElement>(".print-rank")!;
 const form = input.form!;
 const select = document.querySelector<HTMLSelectElement>(
   "select[name=strategy]",
@@ -71,23 +72,41 @@ function render() {
   }
 }
 
-function schedule() {
+function cancelParse() {
   clearTimeout(timer);
+  timer = undefined;
+}
+function parseRank() {
+  cancelParse();
+  rank = input.validity.valid ? Number(input.value.normalize("NFKC")) : null;
+  printRank.textContent = rank === null ? "—" : String(rank);
+  render();
+}
+function schedule() {
   if (form.classList.contains("composing")) return;
-  timer = setTimeout(() => {
-    timer = undefined;
-    rank = input.validity.valid ? Number(input.value.normalize("NFKC")) : null;
-    render();
-  }, 200);
+  clearTimeout(timer);
+  timer = setTimeout(parseRank, 200);
 }
 input.addEventListener("input", schedule);
 input.addEventListener("compositionstart", () => {
   form.classList.add("composing");
-  clearTimeout(timer);
+  cancelParse();
 });
 input.addEventListener("compositionend", () => {
   form.classList.remove("composing");
   schedule();
+});
+let restoreRankFocus = false;
+window.addEventListener("beforeprint", () => {
+  restoreRankFocus = document.activeElement === input;
+  // Composition cancels pending input, so the printed rank and path stay paired.
+  if (timer !== undefined) parseRank();
+});
+window.addEventListener("afterprint", () => {
+  // Firefox can blur the text field when entering print media.
+  if (restoreRankFocus && document.activeElement === document.body)
+    input.focus({ preventScroll: true });
+  restoreRankFocus = false;
 });
 select.value = loadConfig().strategy ?? "efficient";
 select.addEventListener("change", () => {
