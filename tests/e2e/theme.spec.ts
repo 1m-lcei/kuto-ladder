@@ -173,6 +173,23 @@ test("theme preferences, toggles, keyboard controls and persisted legacy setting
   await settings.keyboard.press("Escape");
 });
 
+test("a failed module load explains how to recover and keeps controls disabled", async ({
+  page,
+}) => {
+  await page.route("**/*.js", (route) => route.abort());
+  await page.goto("./");
+  await expect(page.getByRole("alert")).toContainText("再読み込み");
+  await expect(page.locator("#theme-toggle")).toBeDisabled();
+  await expect(page.locator("#rank")).toBeDisabled();
+  await expect(page.locator("select")).toBeDisabled();
+  await page.unroute("**/*.js");
+  await page.reload();
+  await expect(page.locator("#load-error")).toBeHidden();
+  await expect(page.locator("#theme-toggle")).toBeEnabled();
+  await page.locator("#rank").fill("2");
+  await expect(page.locator(".rank-step")).toHaveCount(2);
+});
+
 test("early theme works before the application module loads", async ({
   page: early,
   baseURL,
@@ -255,11 +272,15 @@ test("theme control renders before the application initializes", async ({
   const navigation = page.goto("./");
   try {
     await expect(page.locator(".toolbar")).toHaveCSS("display", "flex");
+    await expect(page.locator("#theme-toggle")).toBeDisabled();
+    await expect(page.locator("#load-error")).toBeHidden();
     await expect(page.locator("#menu-trigger")).toBeHidden();
     await expectIcons(page, ".sun");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "emerald");
     release();
     await navigation;
+    await expect(page.locator("#theme-toggle")).toBeEnabled();
+    await expect(page.locator("#load-error")).toBeHidden();
     await expect(page.locator("#menu-trigger")).toBeVisible();
     await page.locator("#theme-toggle").click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "night");

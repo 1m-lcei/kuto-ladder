@@ -39,12 +39,18 @@
       } catch {}
       window.applyTheme(theme ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "emerald"));
     })();
+    // Deferred modules have finished loading or failed by DOMContentLoaded.
+    document.addEventListener("DOMContentLoaded", () => {
+      if (document.getElementById("rank").disabled) {
+        document.getElementById("load-error").hidden = false;
+      }
+    });
   </script>
 </head>
 <body>
   <div class="page">
     <nav class="toolbar" aria-label="表示とリンク">
-      <button id="theme-toggle" class="icon-button theme-toggle" type="button" aria-label="テーマを切り替える">
+      <button id="theme-toggle" class="icon-button theme-toggle" type="button" aria-label="テーマを切り替える" disabled>
         <svg class="sun" aria-hidden="true">
           <use href="./icons.svg#sun"></use>
         </svg>
@@ -79,6 +85,12 @@
           <span>JavaScriptが無効になっているため、経路を計算できません。ブラウザーの設定で有効にして、ページを再読み込みしてください。</span>
         </p>
       </noscript>
+      <p id="load-error" class="script-notice" role="alert" hidden>
+        <svg class="error-icon" aria-hidden="true">
+          <use href="./icons.svg#warning"></use>
+        </svg>
+        <span>経路計算を開始できませんでした。通信環境を確認して、ページを再読み込みしてください。</span>
+      </p>
       <form novalidate class="rank-card">
         <div class="rank-fields">
           <div class="rank-entry">

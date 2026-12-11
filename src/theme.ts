@@ -46,3 +46,4 @@ for (const choice of choices) {
   );
 }
 applyTheme();
+toggle.disabled = false;

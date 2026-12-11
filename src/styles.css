@@ -83,7 +83,7 @@ h1 {
   line-height: 1.25;
   text-align: center;
 }
-.script-notice {
+.script-notice:not([hidden]) {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
