@@ -129,6 +129,36 @@ for (const dark of [false, true]) {
   }
 }
 
+test("full-width rank remains visible at 200% text size", async ({ page }) => {
+  await page.goto("./");
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const input = page.locator("#rank");
+  for (const width of [375, 400, 660]) {
+    await page.setViewportSize({ width, height: 800 });
+    await input.fill("１５００１");
+    await page.locator("select").focus();
+    const dimensions = await input.evaluate((el: HTMLInputElement) => {
+      const style = getComputedStyle(el);
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d")!;
+      context.font = style.font;
+      return {
+        available:
+          el.clientWidth -
+          Number.parseFloat(style.paddingLeft) -
+          Number.parseFloat(style.paddingRight),
+        text: context.measureText(el.value).width,
+        scrollLeft: el.scrollLeft,
+      };
+    });
+    assert(dimensions.available >= dimensions.text, `${width}px`);
+    assert.equal(dimensions.scrollLeft, 0, `${width}px`);
+    await expect(input).toHaveValue("１５００１");
+  }
+});
+
 test("keyboard strategy selection and menu Escape focus", async ({
   page,
   baseURL,
