@@ -281,19 +281,25 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("only the short route summary is live and guidance follows the path", async ({
+test("the live summary stays accessible without moving the first rank row", async ({
   page,
 }) => {
   await page.goto("./");
   const status = page.getByRole("status");
-  const guide = page.locator(".path-guide");
   await expect(status).toBeEmpty();
-  await expect(guide).toBeHidden();
   await page.locator("select").selectOption("match-heavy");
   await page.locator("#rank").fill("１５００１");
   await expect(status).toHaveText("15001位から1位まで138戦");
-  await expect(guide).toContainText("開始順位を入れ直して");
-  await expect(guide).toBeVisible();
+  await expect(status).toHaveCSS("clip-path", "inset(50%)");
+  const spacing = await page.evaluate(() => {
+    const form = document.querySelector(".rank-card")!.getBoundingClientRect();
+    const row = document.querySelector(".rank-step")!.getBoundingClientRect();
+    return (
+      (row.top - form.bottom) /
+      Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+    );
+  });
+  expect(spacing).toBeCloseTo(1, 1);
   await expect(page.getByRole("list").getByRole("listitem")).toHaveCount(139);
   await expect(
     page.locator('[aria-live] .rank-step, [role="status"] .rank-step'),
@@ -303,7 +309,6 @@ test("only the short route summary is live and guidance follows the path", async
   await expect(status).toHaveText("3位から2位まで1戦");
   await page.locator("#rank").fill("2");
   await expect(status).toBeEmpty();
-  await expect(guide).toBeHidden();
   await expect(page.locator("#result")).toBeEmpty();
 });
 
@@ -327,7 +332,6 @@ test("rendering exceptions replace the previous path with an alert", async ({
     "test rendering failure",
   );
   await expect(page.getByRole("status")).toBeEmpty();
-  await expect(page.locator(".path-guide")).toBeHidden();
   await expect(page.locator(".rank-step")).toHaveCount(0);
   await expectIcons(page, ".result-alert");
   expect(errors).toEqual([]);
