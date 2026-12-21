@@ -98,7 +98,11 @@ for (const dark of [false, true]) {
               new RegExp(label),
               name,
             );
-            await expectIcons(page, "select > button");
+            // Some engines keep unselected icons in the button, but hide them.
+            await expect(
+              page.locator("select > button svg:visible"),
+            ).toHaveCount(1);
+            await expectIcons(page, "select > button svg:visible");
           } else {
             const text = await page
               .locator(`option[value="${strategy}"]`)

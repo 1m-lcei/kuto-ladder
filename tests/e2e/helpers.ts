@@ -1,11 +1,11 @@
 import { expect, type Page, type TestInfo } from "playwright/test";
 
 export async function expectIcons(page: Page, selector: string) {
-  const uses = `:is(${selector}) use`;
-  await expect(page.locator(uses).first()).toBeAttached();
+  const uses = page.locator(selector).locator("use");
+  await expect(uses.first()).toBeAttached();
   await expect
     .poll(() =>
-      page.locator(uses).evaluateAll((elements) =>
+      uses.evaluateAll((elements) =>
         elements.every((element) => {
           const use = element as SVGUseElement;
           const box = use.getBBox();
