@@ -101,11 +101,16 @@ for (const about of [false, true]) {
     const rows = pathRows(page);
     await expect(rows).toHaveCount(139);
     await menuButton(page).click();
+    const aboutItem = aboutButton(page);
+    await expect(aboutItem).toBeVisible();
     const dialog = page.getByRole("dialog");
     const link = dialog.getByRole("link").last();
     if (about) {
-      await aboutButton(page).click();
+      // A click retry can scroll the animated popover offscreen and dismiss it.
+      await aboutItem.press("Enter");
+      await expect(dialog).toBeVisible();
       await link.focus();
+      await expect(link).toBeFocused();
     }
     const copy = page.locator(".print-about");
     await expect(copy).toBeHidden();
@@ -145,6 +150,6 @@ for (const about of [false, true]) {
     await page.emulateMedia({ media: "screen" });
     await expect(copy).toBeHidden();
     if (about) await expect(link).toBeFocused();
-    else await expect(aboutButton(page)).toBeVisible();
+    else await expect(aboutItem).toBeVisible();
   });
 }
