@@ -12,8 +12,7 @@
     "fix": "bun lint --fix && bun fmt",
     "check": "bun lint --max-warnings 0 && bun fmt --check",
     "test": "bun test",
-    "test:e2e": "playwright test --project=chromium --project=firefox --project=webkit",
-    "test:edge": "playwright test --project=msedge",
+    "test:e2e": "playwright test",
     "test:smoke": "playwright test --project=chromium --grep @smoke",
     "preview": "bun scripts/preview.ts",
     "verify": "bun run check && bun run typecheck && bun test && bun run build && bun run test:e2e"

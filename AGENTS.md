@@ -65,8 +65,10 @@ bun run fix             # bun lint --fix and bun fmt
 bun run verify          # check, typecheck, unit tests, build, browser tests
 ```
 
-Run `bun run verify` for code changes. Rendering changes also require
-`bun run test:edge` using installed Edge.
+Run `bun run verify` for code changes. It covers Chromium, Firefox and WebKit.
+Prefer user actions, accessible roles and Playwright's retrying assertions.
+Check layout where it affects usability or an explicit requirement. Avoid
+pinning decorative styles, exact positions or implementation-specific markup.
 Browser tests use built `dist` at `/kuto-ladder/` and start their own preview;
 run `bun run build` before standalone browser tests.
 

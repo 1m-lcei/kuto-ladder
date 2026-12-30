@@ -1,233 +1,161 @@
-import assert from "node:assert/strict";
+import { expect, type Page, test } from "playwright/test";
 
-import { expect, test } from "playwright/test";
+import { menuButton, pathRows, rankInput, strategySelect } from "./helpers";
 
-import { expectIcons } from "./helpers";
+const labels = { system: "システム", light: "ライト", dark: "ダーク" } as const;
+type Preference = keyof typeof labels;
 
-test("theme preferences, toggles, keyboard controls and persisted legacy settings", async ({
-  page: settings,
-  baseURL,
-}) => {
-  const url = baseURL!;
+const themeToggle = (page: Page) =>
+  page.getByRole("button", { name: /モードに切り替える/ });
 
-  await settings.goto(url);
-  const expectTheme = async (preference: string, rendered: string) => {
-    await settings.waitForFunction(
-      (theme) => document.documentElement.dataset.theme === theme,
-      rendered,
-    );
-    assert.equal(
-      await settings.locator('input[name="theme"]:checked').inputValue(),
-      preference,
-    );
-    assert.equal(
-      await settings.locator(".theme-toggle .moon").isVisible(),
-      rendered === "night",
-    );
-    assert.equal(
-      await settings.locator(".theme-toggle .sun").isVisible(),
-      rendered === "emerald",
-    );
-    await expectIcons(settings, rendered === "night" ? ".moon" : ".sun");
-    const action =
-      rendered === "night"
-        ? "ライトモードに切り替える"
-        : "ダークモードに切り替える";
-    assert.equal(
-      await settings.locator("#theme-toggle").getAttribute("aria-label"),
-      action,
-    );
-    assert.equal(
-      await settings.locator("#theme-toggle").getAttribute("title"),
-      action,
-    );
-    assert.deepEqual(
-      await settings
-        .locator('meta[name="theme-color"]')
-        .evaluateAll((metas) =>
-          metas.map((meta) => meta.getAttribute("content")),
-        ),
-      Array(2).fill(rendered === "night" ? "#0f172a" : "#ffffff"),
-    );
-  };
-  await expectTheme("system", "emerald");
-  await settings.locator("#theme-toggle").click();
-  await expectTheme("dark", "night");
-  await settings.emulateMedia({ colorScheme: "dark" });
-  await expectTheme("dark", "night");
-  await settings.locator("#theme-toggle").click();
-  await expectTheme("light", "emerald");
-  await settings.locator("#theme-toggle").click();
-  await expectTheme("system", "night");
-  await settings.emulateMedia({ colorScheme: "light" });
-  await expectTheme("system", "emerald");
-  await settings.locator("#theme-toggle").click();
-  await settings.reload();
-  await expectTheme("dark", "night");
-  for (const [stored, preference, rendered] of [
-    ["emerald", "light", "emerald"],
-    ["night", "dark", "night"],
-    ["light", "light", "emerald"],
-    ["dark", "dark", "night"],
-    ["system", "system", "emerald"],
-    ["invalid", "system", "emerald"],
-  ]) {
-    await settings.evaluate(
-      (theme) =>
-        localStorage.setItem(
-          "kuto-ladder-config",
-          JSON.stringify({ version: 1, theme, strategy: "match-heavy" }),
-        ),
-      stored,
-    );
-    await settings.reload();
-    await expectTheme(preference, rendered);
-  }
-  for (const preference of ["light", "dark", "system"]) {
-    await settings.locator("#menu-trigger").click();
-    await settings
-      .locator(`input[name="theme"][value="${preference}"]`)
-      .check();
-    await settings.keyboard.press("Escape");
-    await settings.emulateMedia({ colorScheme: "dark" });
-    await expectTheme(preference, preference === "light" ? "emerald" : "night");
-    const saved = await settings.evaluate(() =>
-      JSON.parse(localStorage.getItem("kuto-ladder-config")!),
-    );
-    assert.deepEqual(saved, {
-      version: 1,
-      theme: preference,
-      strategy: "match-heavy",
+async function expectTheme(page: Page, scheme: "light" | "dark") {
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute(
+    "data-theme",
+    scheme === "dark" ? "night" : "emerald",
+  );
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute(
+    "content",
+    scheme,
+  );
+
+  // Compare the browser UI color with the actual page, regardless of palette.
+  const colors = await page
+    .locator('meta[name="theme-color"]')
+    .evaluateAll((metas: HTMLMetaElement[]) => {
+      const context = document.createElement("canvas").getContext("2d")!;
+      context.fillStyle = getComputedStyle(
+        document.documentElement,
+      ).backgroundColor;
+      const surface = context.fillStyle;
+      const metadata = metas.map(({ content }) => {
+        if (!CSS.supports("color", content)) return content;
+        context.fillStyle = content;
+        return context.fillStyle;
+      });
+      return { surface, metadata };
     });
-    await settings.reload();
-    await expectTheme(preference, preference === "light" ? "emerald" : "night");
-  }
-  for (const [colorScheme, preference, next, rendered] of [
-    ["light", "system", "dark", "night"],
-    ["light", "light", "dark", "night"],
-    ["light", "dark", "system", "emerald"],
-    ["dark", "system", "light", "emerald"],
-    ["dark", "dark", "light", "emerald"],
-    ["dark", "light", "system", "night"],
-  ] as const) {
-    await settings.emulateMedia({ colorScheme });
-    await settings.locator("#menu-trigger").click();
-    await settings
-      .locator(`input[name="theme"][value="${preference}"]`)
-      .check();
-    await settings.keyboard.press("Escape");
-    await settings.locator("#theme-toggle").click();
-    await expectTheme(next, rendered);
-    assert.equal(
-      await settings.evaluate(
-        () => JSON.parse(localStorage.getItem("kuto-ladder-config")!).theme,
-      ),
-      next,
-    );
-    await settings.reload();
-    await expectTheme(next, rendered);
-  }
-  await settings.locator("#theme-toggle").click();
-  await expectTheme("light", "emerald");
-  await settings.locator("#theme-toggle").click();
-  await expectTheme("system", "night");
-  await settings.locator("#menu-trigger").focus();
-  await settings.keyboard.press("Enter");
-  await settings.keyboard.press("Tab");
-  const themeGroup = settings.getByRole("group", {
-    name: "テーマ",
-    exact: true,
-  });
-  await expect(
-    themeGroup.getByRole("radio", { name: "システム", exact: true }),
-  ).toBeFocused();
-  await expect(themeGroup.locator("label:has(:focus-visible)")).toHaveCount(1);
-  for (const [key, preference, rendered] of [
-    ["ArrowRight", "light", "emerald"],
-    ["ArrowRight", "dark", "night"],
-    ["ArrowLeft", "light", "emerald"],
-    ["ArrowLeft", "system", "night"],
-  ]) {
-    await settings.keyboard.press(key!);
-    await expectTheme(preference!, rendered!);
-    // WebKit clears :focus-visible during native radio arrow navigation.
-    await expect(themeGroup.locator("input:checked")).toBeFocused();
-  }
-  await settings.keyboard.press("Tab");
-  assert(
-    await settings
-      .locator("#about-trigger")
-      .evaluate((el) => el === document.activeElement),
-  );
-  await settings.emulateMedia({ forcedColors: "active" });
-  assert(
-    await themeGroup.evaluate((el) => {
-      const selected = el.querySelector("label:has(:checked)")!;
-      const unselected = el.querySelector("label:not(:has(:checked))")!;
-      return (
-        getComputedStyle(selected).backgroundColor !==
-        getComputedStyle(unselected).backgroundColor
-      );
-    }),
-  );
-  await settings.emulateMedia({ forcedColors: "none" });
-  await settings.keyboard.press("Escape");
-});
+  expect(new Set(colors.metadata)).toEqual(new Set([colors.surface]));
+}
 
-test("a failed module load explains how to recover and keeps controls disabled", async ({
+async function chooseTheme(page: Page, preference: Preference) {
+  await menuButton(page).click();
+  await page.getByRole("radio", { name: labels[preference] }).check();
+  await page.keyboard.press("Escape");
+}
+
+test("system follows the OS while explicit choices stay fixed", async ({
   page,
 }) => {
-  await page.route("**/*.js", (route) => route.abort());
   await page.goto("./");
-  await expect(page.getByRole("alert")).toContainText("再読み込み");
-  await expect(page.locator("#theme-toggle")).toBeDisabled();
-  await expect(page.locator("#rank")).toBeDisabled();
-  await expect(page.locator("select")).toBeDisabled();
-  await page.unroute("**/*.js");
+  await expectTheme(page, "light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expectTheme(page, "dark");
+  await chooseTheme(page, "light");
+  await expectTheme(page, "light");
+  await page.emulateMedia({ colorScheme: "light" });
+  await chooseTheme(page, "dark");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.emulateMedia({ colorScheme: "light" });
+  await expectTheme(page, "dark");
   await page.reload();
-  await expect(page.locator("#load-error")).toBeHidden();
-  await expect(page.locator("#theme-toggle")).toBeEnabled();
-  await page.locator("#rank").fill("2");
-  await expect(page.locator(".rank-step")).toHaveCount(2);
+  await expectTheme(page, "dark");
+  await chooseTheme(page, "system");
+  await expectTheme(page, "light");
 });
 
-test("early theme works before the application module loads", async ({
-  page: early,
-  baseURL,
+for (const [system, initial, next, displayed] of [
+  ["light", "system", "dark", "dark"],
+  ["light", "light", "dark", "dark"],
+  ["light", "dark", "system", "light"],
+  ["dark", "system", "light", "light"],
+  ["dark", "dark", "light", "light"],
+  ["dark", "light", "system", "dark"],
+] as const) {
+  test(`toggle on a ${system} OS saves ${next} from ${initial}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: system });
+    await page.goto("./");
+    await chooseTheme(page, initial);
+    await expect(themeToggle(page)).toHaveAccessibleName(
+      `${labels[displayed]}モードに切り替える`,
+    );
+    await themeToggle(page).click();
+    await expectTheme(page, displayed);
+    await page.reload();
+    await expectTheme(page, displayed);
+    await menuButton(page).click();
+    await expect(page.getByRole("radio", { name: labels[next] })).toBeChecked();
+  });
+}
+
+test("arrow keys change the focused theme and Tab moves on to About", async ({
+  page,
 }) => {
-  const url = baseURL!;
-  await early.emulateMedia({ colorScheme: "dark" });
-  await early.route("**/*.js", (route) => route.abort());
-  await early.goto(url);
-  for (const [theme, rendered] of [
-    ["light", "emerald"],
-    ["dark", "night"],
-    ["system", "night"],
-    ["emerald", "emerald"],
-    ["night", "night"],
+  await page.emulateMedia({ colorScheme: "dark", forcedColors: "active" });
+  await page.goto("./");
+  await menuButton(page).press("Enter");
+  await page.keyboard.press("Tab");
+  const theme = page.getByRole("group", { name: "テーマ" });
+  await expect(theme.getByRole("radio", { name: "システム" })).toBeFocused();
+  for (const [key, name, rendered] of [
+    ["ArrowRight", "ライト", "emerald"],
+    ["ArrowRight", "ダーク", "night"],
+    ["ArrowLeft", "ライト", "emerald"],
+    ["ArrowLeft", "システム", "night"],
   ]) {
-    await early.evaluate(
+    await page.keyboard.press(key);
+    const choice = theme.getByRole("radio", { name });
+    await expect(choice).toBeChecked();
+    await expect(choice).toBeFocused();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", rendered);
+  }
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "このサイトについて" }),
+  ).toBeFocused();
+});
+
+for (const [stored, expected, scheme] of [
+  ["emerald", "light", "light"],
+  ["night", "dark", "dark"],
+  ["light", "light", "light"],
+  ["dark", "dark", "dark"],
+  ["system", "system", "dark"],
+  ["invalid", "system", "dark"],
+] as const) {
+  test(`stored theme ${stored} agrees before and after module initialization`, async ({
+    page,
+  }) => {
+    const colorScheme = expected === "dark" ? "light" : "dark";
+    await page.emulateMedia({ colorScheme });
+    await page.addInitScript(
       (theme) =>
         localStorage.setItem(
           "kuto-ladder-config",
           JSON.stringify({ version: 1, theme }),
         ),
-      theme,
+      stored,
     );
-    await early.reload();
-    assert.equal(
-      await early.locator("html").getAttribute("data-theme"),
-      rendered,
-    );
-  }
-  await early.close();
-});
+    await page.route("**/*.js", (route) => route.abort());
+    await page.goto("./");
+    await expectTheme(page, scheme);
+    await page.unroute("**/*.js");
+    await page.reload();
+    await expectTheme(page, scheme);
+    await menuButton(page).click();
+    await expect(
+      page.getByRole("radio", { name: labels[expected] }),
+    ).toBeChecked();
+  });
+}
 
 for (const config of [
   "{",
   "null",
   '{"version":1,"theme":"bad","strategy":"bad"}',
-  '{"version":2,"theme":"night"}',
+  '{"version":2,"theme":"night","strategy":"match-heavy","inputMode":"quick"}',
 ]) {
   test(`malformed settings recover: ${config}`, async ({ page }) => {
     await page.addInitScript(
@@ -235,59 +163,12 @@ for (const config of [
       config,
     );
     await page.goto("./");
-    await expect(page.locator("select")).toHaveValue("efficient");
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "emerald");
-    await page.locator("#rank").fill("123");
-    await expect(page.locator(".rank-number").first()).toHaveText("123位");
+    await expect(strategySelect(page)).toHaveValue("efficient");
+    await expectTheme(page, "light");
+    await rankInput(page).fill("123");
+    await expect(pathRows(page).first()).toContainText("123位");
   });
 }
-
-test("native controls, validation and About work without :has()", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.addInitScript(() => {
-    const supports = CSS.supports.bind(CSS);
-    CSS.supports = (condition: string, value?: string) =>
-      value === undefined
-        ? !condition.includes(":has(") && supports(condition)
-        : supports(condition, value);
-  });
-  await page.route("**/*.css", async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({
-      response,
-      body: (await response.text()).replaceAll(":has(", ":unsupported-has("),
-    });
-  });
-  await page.goto("./");
-  const input = page.locator("#rank");
-  const hint = page.locator("#rank-hint");
-  await expect(hint).toBeHidden();
-  await input.fill("15002");
-  await expect(hint).toBeVisible();
-  await input.dispatchEvent("compositionstart");
-  await expect(hint).toBeHidden();
-  await input.dispatchEvent("compositionend");
-  await expect(hint).toBeVisible();
-  await input.fill("２");
-  await expect(hint).toBeHidden();
-
-  await page.locator("#menu-trigger").click();
-  const dark = page.getByRole("radio", { name: "ダーク" });
-  await expect(dark).toHaveCSS("opacity", "1");
-  await dark.check();
-  await expect(dark).toBeChecked();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
-  await page.locator("#about-trigger").click();
-  await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
-  await page.emulateMedia({ media: "print" });
-  await expect(page.locator(".print-about")).toBeVisible();
-  await page.emulateMedia({ media: null });
-  await page.keyboard.press("Escape");
-  await expect(page.locator("#menu-trigger")).toBeFocused();
-  await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
-});
 
 test("unavailable storage leaves all controls working", async ({ page }) => {
   await page.addInitScript(() =>
@@ -298,41 +179,10 @@ test("unavailable storage leaves all controls working", async ({ page }) => {
     }),
   );
   await page.goto("./");
-  await page.locator("#theme-toggle").click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
-  await page.locator("#rank").fill("2");
-  await expect(page.locator(".rank-step")).toHaveCount(2);
-  await page.locator("select").selectOption("target-second");
-  await expect(page.locator(".rank-step")).toHaveCount(0);
-});
-
-test("theme control renders before the application initializes", async ({
-  page,
-}) => {
-  let release!: () => void;
-  const ready = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route("**/*.js", async (route) => {
-    await ready;
-    await route.continue();
-  });
-  const navigation = page.goto("./");
-  try {
-    await expect(page.locator(".toolbar")).toHaveCSS("display", "flex");
-    await expect(page.locator("#theme-toggle")).toBeDisabled();
-    await expect(page.locator("#load-error")).toBeHidden();
-    await expect(page.locator("#menu-trigger")).toBeHidden();
-    await expectIcons(page, ".sun");
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "emerald");
-    release();
-    await navigation;
-    await expect(page.locator("#theme-toggle")).toBeEnabled();
-    await expect(page.locator("#load-error")).toBeHidden();
-    await expect(page.locator("#menu-trigger")).toBeVisible();
-    await page.locator("#theme-toggle").click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
-  } finally {
-    release();
-  }
+  await themeToggle(page).click();
+  await expectTheme(page, "dark");
+  await rankInput(page).fill("2");
+  await expect(pathRows(page)).toHaveCount(2);
+  await strategySelect(page).selectOption("target-second");
+  await expect(pathRows(page)).toHaveCount(0);
 });

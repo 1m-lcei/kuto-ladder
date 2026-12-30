@@ -5,20 +5,25 @@ import { resolve } from "node:path";
 import { expect, test } from "playwright/test";
 
 import { devURL } from "../../playwright.config";
-import { expectIcons } from "./helpers";
+import {
+  expectIcons,
+  menuButton,
+  openAbout,
+  pathRows,
+  rankInput,
+  strategySelect,
+} from "./helpers";
 
 test("dev server renders toolbar icons under the production URL prefix", async ({
   page,
 }) => {
   await page.goto(devURL);
-  await expectIcons(page, ".sun, .menu-icon");
+  await expectIcons(page.getByRole("navigation"));
   await page.locator("#theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
-  await expectIcons(page, ".moon, .menu-icon");
-  await page.locator("#menu-trigger").click();
-  await page.locator("#about-trigger").click();
-  await expect(page.locator("#about-dialog")).toBeVisible();
-  await expectIcons(page, ".link-icon");
+  await expectIcons(page.getByRole("navigation"));
+  const dialog = await openAbout(page);
+  await expectIcons(dialog);
 });
 
 test("@smoke published assets match the tested build and primary controls work", async ({
@@ -66,28 +71,26 @@ test("@smoke published assets match the tested build and primary controls work",
   await page.goto(
     `./?verify=${hashes.find(({ file }) => file === "index.html")?.hash}`,
   );
-  await page.locator("#rank").fill("15001");
-  await expect(page.locator(".rank-number").first()).toHaveText("15001位");
+  await rankInput(page).fill("15001");
+  const rows = pathRows(page);
+  await expect(rows.first()).toContainText("15001位");
   for (const strategy of ["match-heavy", "target-second", "efficient"]) {
-    await page.locator("select").selectOption(strategy);
-    await expect(page.locator(".rank-number").last()).toHaveText(
+    await strategySelect(page).selectOption(strategy);
+    await expect(rows.last()).toHaveText(
       strategy === "target-second" ? "2位" : "1位",
     );
-    if (strategy === "match-heavy")
-      await expect(page.locator(".rank-step")).toHaveCount(139);
+    if (strategy === "match-heavy") await expect(rows).toHaveCount(139);
   }
   await page.locator("#theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
   await page.locator("#theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "emerald");
-  await page.locator("#menu-trigger").click();
-  await page.locator("#about-trigger").click();
-  await expect(
-    page.getByRole("dialog", { name: "このサイトについて" }),
-  ).toBeVisible();
+  const dialog = await openAbout(page);
+  await expectIcons(dialog);
   await page.keyboard.press("Escape");
-  await expect(page.locator("#menu-trigger")).toBeFocused();
-  await expectIcons(page, ".sun, .menu-icon, .rank-range");
+  await expect(menuButton(page)).toBeFocused();
+  await expectIcons(page.getByRole("navigation"));
+  await expectIcons(rows.first());
   expect(errors).toEqual([]);
   expect(resources.some((url) => /rank-data|rank-boundaries/.test(url))).toBe(
     false,

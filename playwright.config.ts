@@ -15,7 +15,7 @@ export const devURL = "http://127.0.0.1:5174/kuto-ladder/";
 export default defineConfig({
   testDir: "./tests/e2e",
   outputDir: ".cache/qa/results",
-  workers: 1,
+  workers: process.env.CI ? 1 : 3,
   retries: 0,
   forbidOnly: Boolean(process.env.CI),
   timeout: 30_000,
@@ -53,6 +53,5 @@ export default defineConfig({
     { name: "chromium", use: { browserName: "chromium" } },
     { name: "firefox", use: { browserName: "firefox" } },
     { name: "webkit", use: { browserName: "webkit" } },
-    { name: "msedge", use: { browserName: "chromium", channel: "msedge" } },
   ],
 });

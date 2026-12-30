@@ -6,8 +6,15 @@ test("HTML rank pattern accepts only ASCII/full-width integers from 2 to MAX_RAN
   const html = await Bun.file(
     new URL("../../index.html", import.meta.url),
   ).text();
-  const pattern = html.match(/id="rank"[^>]*pattern="([^"]+)"/)?.[1];
-  expect(pattern).toBeDefined();
+  let pattern: string | null = null;
+  new HTMLRewriter()
+    .on("input#rank", {
+      element(input) {
+        pattern = input.getAttribute("pattern");
+      },
+    })
+    .transform(html);
+  expect(pattern).toBeTruthy();
   const valid = new RegExp(`^(?:${pattern})$`, "v");
   for (let rank = 0; rank <= 20000; rank++) {
     const ascii = String(rank);
