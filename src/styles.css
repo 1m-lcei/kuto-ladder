@@ -726,7 +726,7 @@ option:focus-visible {
     }
   }
   @supports (view-timeline: --rank-step block) and
-    (animation-timeline: --rank-step) and (animation-range: entry 0% entry 100%) {
+    (animation-timeline: --rank-step) and (animation-range: entry 0% entry 60%) {
     .rank-step {
       view-timeline: --rank-step block;
     }
@@ -734,7 +734,7 @@ option:focus-visible {
     .rank-step > .rank-detail {
       animation: reveal linear both;
       animation-timeline: --rank-step;
-      animation-range: entry 0% entry 100%;
+      animation-range: entry 0% entry 60%;
     }
   }
 }
