@@ -78,12 +78,6 @@ svg {
   margin-inline: auto;
   padding: 1rem min(1rem, 5vw);
 }
-h1 {
-  margin: 0.5rem 0 1rem;
-  font-size: clamp(1.875rem, 4vw, 2.25rem);
-  line-height: 1.25;
-  text-align: center;
-}
 .script-notice:not([hidden]) {
   display: flex;
   align-items: flex-start;
@@ -127,7 +121,6 @@ select {
   white-space: nowrap;
 }
 #rank,
-#quick-entry,
 select {
   height: var(--control-height);
   border: 1px solid var(--primary);
@@ -384,12 +377,31 @@ select:focus {
 }
 
 /* Toolbar and menu */
-.toolbar {
+.toolbar,
+.toolbar nav {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
   gap: min(0.5rem, 8px);
+}
+.toolbar {
+  column-gap: 0.25rem;
+  margin-inline-start: max(0px, (100% - 36rem) / 2);
+  margin-inline-end: max(0px, (100% - 37rem) / 2);
+  margin-block-end: 1rem;
+}
+h1 {
+  margin: 0;
+  margin-inline-end: auto;
+  font-size: 1.125rem;
+  line-height: 1.2;
+}
+h1 span {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
 }
 .icon-button {
   display: grid;

@@ -7,6 +7,25 @@ import {
   strategySelect,
 } from "./helpers";
 
+test("the two-line title fits to the left of the toolbar controls", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const bar = page.getByRole("banner");
+  const title = bar.getByRole("heading", { level: 1 });
+  await expect(title).toHaveAccessibleName("戦術対抗戦 経路ツール");
+  await expect(title).toHaveText(/戦術対抗戦\n経路ツール/, {
+    useInnerText: true,
+  });
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const heading = await title.boundingBox();
+    const controls = await bar.getByRole("navigation").boundingBox();
+    expect(heading!.x + heading!.width).toBeLessThanOrEqual(controls!.x);
+    expect((await bar.boundingBox())!.height).toBe(controls!.height);
+  }
+});
+
 // Exercise both sides of the 360px breakpoint, narrow screens and desktop.
 for (const [width, size, colorScheme] of [
   [320, "200%", "dark"],
