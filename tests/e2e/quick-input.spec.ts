@@ -204,6 +204,7 @@ test("switching to quick input cancels pending parses and keeps the original tex
   await mode.tap();
   await expect(input).toHaveValue("123");
   await input.fill("15002");
+  await page.clock.runFor(200);
   await expect(page.getByRole("alert")).toBeVisible();
   await mode.tap();
   await expect(page.getByRole("alert")).toBeHidden();

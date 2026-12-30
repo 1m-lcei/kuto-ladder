@@ -27,6 +27,7 @@ test.describe("pending input", () => {
     await page.emulateMedia({ media: "print" });
     await expect(printed).toBeVisible();
     await expect(printed).toHaveText(rank === null ? "—" : String(rank));
+    await expect(page.getByRole("alert")).toHaveCount(0);
     const rows = pathRows(page);
     if (rank === null) await expect(rows).toHaveCount(0);
     else await expect(rows.first()).toContainText(`${rank}位`);
@@ -52,6 +53,7 @@ test.describe("pending input", () => {
     await expectPrintedRank(page, null);
     await expect(input).toHaveValue("15002");
     await expect(input).toBeFocused();
+    await expect(page.getByRole("alert")).toBeVisible();
   });
 
   test("printing during composition keeps the last parsed rank and path", async ({

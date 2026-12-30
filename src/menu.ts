@@ -17,6 +17,9 @@ const printAbout = about
   .cloneNode(true) as HTMLElement;
 printAbout.classList.add("print-about");
 printAbout.querySelector("#about-title")!.removeAttribute("id");
+const printDescription = printAbout.querySelector(".about-description")!;
+printDescription.removeAttribute("autofocus");
+printDescription.removeAttribute("tabindex");
 for (const decoration of printAbout.querySelectorAll("img, svg, hr")) {
   decoration.remove();
 }
@@ -59,6 +62,16 @@ if (!("closedBy" in HTMLDialogElement.prototype)) {
 
 if ("showPopover" in HTMLElement.prototype) {
   trigger.hidden = false;
+  // An open popover can follow its trigger offscreen and still receive Tab.
+  const visibility = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting && menu.matches(":popover-open")) {
+      menu.hidePopover();
+    }
+  });
+  menu.addEventListener("toggle", () => {
+    if (menu.matches(":popover-open")) visibility.observe(trigger);
+    else visibility.disconnect();
+  });
   document.addEventListener("focusin", ({ target }) => {
     if (
       target instanceof Node &&

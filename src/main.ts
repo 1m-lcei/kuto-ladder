@@ -16,7 +16,6 @@ const digitButtons = Array.from(keys.querySelectorAll("button"));
 const backspace = document.querySelector<HTMLButtonElement>("#backspace")!;
 const printRank = document.querySelector<HTMLElement>(".print-rank")!;
 const form = input.form!;
-const supportsHas = CSS.supports("selector(:has(*))");
 const select = document.querySelector<HTMLSelectElement>(
   "select[name=strategy]",
 )!;
@@ -99,18 +98,19 @@ function setRank(value: number | null) {
 function readRank() {
   return input.validity.valid ? Number(input.value.normalize("NFKC")) : null;
 }
+function showRankError(invalid: boolean) {
+  input.ariaInvalid = String(invalid);
+  rankHint.hidden = !invalid;
+}
 function parseRank() {
   cancelParse();
+  showRankError(input.validity.patternMismatch);
   setRank(readRank());
 }
 function schedule() {
   if (input.hidden || form.classList.contains("composing")) return;
-  if (!supportsHas) {
-    form.classList.toggle(
-      "invalid-rank",
-      !!input.value && !input.validity.valid,
-    );
-  }
+  // Clear corrections immediately, but wait for a pause before reporting errors.
+  if (!rankHint.hidden && !input.validity.patternMismatch) showRankError(false);
   clearTimeout(timer);
   timer = setTimeout(parseRank, 200);
 }
@@ -118,6 +118,7 @@ input.addEventListener("input", schedule);
 input.addEventListener("compositionstart", () => {
   form.classList.add("composing");
   cancelParse();
+  showRankError(false);
 });
 input.addEventListener("compositionend", () => {
   form.classList.remove("composing");
@@ -184,10 +185,10 @@ function setQuickMode(quick: boolean) {
   cancelParse();
   const current =
     quick && !form.classList.contains("composing") ? readRank() : rank;
-  form.classList.remove("composing", "invalid-rank");
+  form.classList.remove("composing");
   input.hidden = quick;
   input.disabled = quick;
-  rankHint.hidden = quick;
+  showRankError(false);
   quickEntry.hidden = !quick;
   keys.hidden = !quick;
   rankLabel.htmlFor = quick ? quickRank.id : input.id;

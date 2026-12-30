@@ -177,6 +177,7 @@
                 pattern="[0０]*([2-9２-９]|[1-9１-９][0-9０-９]{1,3}|[1１][0-4０-４][0-9０-９]{3}|[1１][5５][0０]{2}[0-1０-１])"
                 required
                 aria-describedby="rank-hint"
+                aria-invalid="false"
                 placeholder="2 ～ 15001"
               />
               <div id="quick-entry" hidden>
@@ -221,7 +222,7 @@
               </option>
             </select>
           </div>
-          <p id="rank-hint" role="alert">
+          <p id="rank-hint" role="alert" hidden>
             <svg class="error-icon" aria-hidden="true">
               <use href="./icons.svg#error"></use>
             </svg>
@@ -254,7 +255,7 @@
           height="76"
         />
         <h2 id="about-title">このサイトについて</h2>
-        <p class="about-description">
+        <p class="about-description" tabindex="-1" autofocus>
           「ブルーアーカイブ」非公式ファンサイトです。
         </p>
         <hr />

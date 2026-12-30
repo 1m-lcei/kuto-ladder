@@ -27,7 +27,9 @@ Repository-specific development instructions belong here.
 - Rank input accepts ASCII/full-width digits, mixed digits and leading zeros.
   Keep text input with native validity, `inputmode="numeric"`, `pattern`,
   `aria-describedby` and form `novalidate`. After 200ms, NFKC-normalize a copy for
-  calculation without rewriting the input. Initial empty input has no error styling.
+  calculation without rewriting the input. Show format errors after the same
+  pause and omit them in print. Clear the error immediately when the input
+  becomes valid or empty. Initial empty input has no error styling.
 - Composition cancels pending parsing; compositionend restarts it. Strategy
   changes use the last completed parse. Form submission must not navigate.
 - Default to normal input and remember the selected input mode. Quick input
@@ -39,7 +41,8 @@ Repository-specific development instructions belong here.
   When About is open, print its description and links once after the complete path.
 - Preserve native select, popover and dialog behavior and their fallbacks.
   Cover both themes, the 360px layout boundary and 200% text. Strategy changes
-  must not resize the input; dialog dismissal must restore focus.
+  must not resize the input. Close the popover when its trigger leaves the
+  viewport. Keep the About description in view on open and restore focus on close.
 - Theme preferences are system/light/dark, displayed as emerald/night. System
   follows OS changes; explicit preferences stay fixed. The toggle flips the
   displayed theme and saves System only when its destination matches the OS.
@@ -50,6 +53,19 @@ Repository-specific development instructions belong here.
   nonfatal.
 - Assets must resolve under `/kuto-ladder/`. Use the shared `public/icons.svg`
   sprite through `./icons.svg#id`. Rank data is bundled, never fetched at runtime.
+
+## Modern Web Guidance audit decisions
+
+Keep the following design choices. The numbers match the audit of `aff65a2`.
+
+- **1. Light theme contrast.** Retain the current palette. Rank ranges, error
+  text, match numbers 6–10 and focus outlines fall below the recommended
+  contrast ratios in the light theme.
+- **6. Match numbers.** Keep the CSS-generated markers. Copying a path as
+  plain text includes the ranks and ranges but omits the match numbers.
+- **7. Touch targets and type.** Retain the compact controls and 14px default
+  rank and strategy text. Some controls are smaller than the 44px touch
+  target recommendation. Preserve the quick keys' extended hit areas.
 
 ## Development and verification
 

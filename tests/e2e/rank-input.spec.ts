@@ -77,6 +77,30 @@ test("valid ranks are normalized for calculation and kept verbatim in the field"
   }
 });
 
+test("an unfinished rank does not flash an error between keystrokes", async ({
+  page,
+}) => {
+  await gotoWithPausedClock(page);
+  const input = rankInput(page);
+  const hint = page.getByRole("alert");
+  await input.press("1");
+  await page.clock.runFor(199);
+  await expect(hint).toHaveCount(0);
+  await expect(input).toHaveAttribute("aria-invalid", "false");
+  await input.press("5");
+  await page.clock.runFor(200);
+  await expect(hint).toHaveCount(0);
+  await expect(pathRows(page).first()).toContainText("15位");
+
+  await input.press("Backspace");
+  await page.clock.runFor(200);
+  await expect(hint).toBeVisible();
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await input.press("5");
+  await expect(hint).toHaveCount(0);
+  await expect(input).toHaveAttribute("aria-invalid", "false");
+});
+
 test("invalid edits clear stale results, explain the range and allow correction", async ({
   page,
 }) => {
@@ -165,10 +189,11 @@ test("IME composition suspends parsing and validation feedback until composition
   await expect(rows.first()).toContainText("123位");
   await expect(rows.last()).toHaveText("2位");
   await input.dispatchEvent("compositionend", { data: "１" });
-  await expect(hint).toBeVisible();
   await page.clock.runFor(199);
+  await expect(hint).toHaveCount(0);
   await expect(rows.first()).toContainText("123位");
   await page.clock.runFor(1);
+  await expect(hint).toBeVisible();
   await expect(rows).toHaveCount(0);
 });
 

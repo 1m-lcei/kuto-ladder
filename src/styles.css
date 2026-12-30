@@ -148,7 +148,7 @@ select:focus {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
-.rank-card:not(.composing) #rank:invalid:not(:placeholder-shown) {
+#rank[aria-invalid="true"] {
   border-color: var(--error);
   outline-color: var(--error);
 }
@@ -160,15 +160,13 @@ select:focus {
   color: var(--error);
   font-size: 0.75rem;
 }
-.rank-card:not(.composing):is(
-    .invalid-rank,
-    :has(#rank:invalid:not(:placeholder-shown))
-  )
+@media screen {
   #rank-hint:not([hidden]) {
-  display: flex;
+    display: flex;
+  }
 }
-@media (prefers-reduced-motion: no-preference) {
-  @supports selector(:has(*)) and (interpolate-size: allow-keywords) and
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) and
     (transition-behavior: allow-discrete) {
     .rank-card:not(.composing) #rank-hint {
       interpolate-size: allow-keywords;
@@ -180,14 +178,12 @@ select:focus {
         margin-top 0.18s ease,
         display 0.18s allow-discrete;
     }
-    .rank-card:not(.composing):has(#rank:invalid:not(:placeholder-shown))
-      #rank-hint {
+    .rank-card:not(.composing) #rank-hint:not([hidden]) {
       height: auto;
       margin-top: 0.75rem;
     }
     @starting-style {
-      .rank-card:not(.composing):has(#rank:invalid:not(:placeholder-shown))
-        #rank-hint {
+      .rank-card:not(.composing) #rank-hint:not([hidden]) {
         height: 0;
         margin-top: 0;
       }
@@ -795,7 +791,6 @@ option:focus-visible {
   .quick-mode:not([hidden]),
   #quick-entry:not([hidden]),
   #quick-keys:not([hidden]),
-  #rank-hint,
   #path-summary {
     display: none;
   }

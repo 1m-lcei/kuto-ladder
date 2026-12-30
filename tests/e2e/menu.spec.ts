@@ -6,6 +6,7 @@ import {
   menuButton,
   openAbout,
   pathRows,
+  quickMode,
   rankInput,
   strategySelect,
 } from "./helpers";
@@ -41,6 +42,27 @@ test("Tab leaves the menu in either direction and Escape returns to the trigger"
   await page.keyboard.press("Escape");
   await expect(about).toBeHidden();
   await expect(trigger).toBeFocused();
+});
+
+test("scrolling past the menu closes it and restores quick keyboard input", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await quickMode(page).check();
+  await strategySelect(page).selectOption("match-heavy");
+  const trigger = menuButton(page);
+  await trigger.focus();
+  await page.keyboard.type("99");
+  await expect(pathRows(page).first()).toContainText("99位");
+  await trigger.press("Enter");
+  await expect(aboutButton(page)).toBeVisible();
+
+  await page.mouse.move(10, 500);
+  await page.mouse.wheel(0, 600);
+  await expect(trigger).not.toBeInViewport();
+  await expect(aboutButton(page)).toBeHidden();
+  await page.keyboard.type("62");
+  await expect(pathRows(page).first()).toContainText("62位");
 });
 
 test("clicking outside dismisses the menu and the modal restores focus on dismissal", async ({
@@ -113,6 +135,9 @@ for (const [width, height, colorScheme] of [
     }
     await aboutButton(page).click();
     const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText(/非公式ファンサイト/)).toBeInViewport({
+      ratio: 0.95,
+    });
     await expectNoHorizontalScroll(dialog);
     await dialog.getByRole("button", { name: "閉じる" }).click();
     await expect(dialog).toBeHidden();
