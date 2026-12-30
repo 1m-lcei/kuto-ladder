@@ -727,14 +727,16 @@ option:focus-visible {
   }
   @supports (view-timeline: --rank-step block) and
     (animation-timeline: --rank-step) and (animation-range: entry 0% entry 60%) {
-    .rank-step {
+    /* A collapsing browser toolbar can leave the last row's timeline incomplete. */
+    .rank-step:where(:not(:last-child)) {
       view-timeline: --rank-step block;
-    }
-    .rank-step::after,
-    .rank-step > .rank-detail {
-      animation: reveal linear both;
-      animation-timeline: --rank-step;
-      animation-range: entry 0% entry 60%;
+
+      &::after,
+      & > .rank-detail {
+        animation: reveal linear both;
+        animation-timeline: --rank-step;
+        animation-range: entry 0% entry 60%;
+      }
     }
   }
 }

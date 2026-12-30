@@ -22,6 +22,37 @@ const backspace = (page: Page) => page.getByRole("button", { name: "1桁戻す" 
 const digit = (page: Page, n: number) =>
   keypad(page).getByRole("button", { name: String(n), exact: true });
 
+test("the final rank stays fully visible after the mobile toolbar collapses", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 360, height: 630 });
+  await page.goto("./");
+  await quickMode(page).check();
+  await strategySelect(page).selectOption("target-second");
+  await digit(page, 9).tap();
+  await digit(page, 8).tap();
+  const terminal = pathRows(page).last();
+  await expect(terminal).toHaveText("2位");
+
+  // Simulate the timeline still using the smaller viewport after expansion.
+  await page.setViewportSize({ width: 360, height: 694 });
+  await page.addStyleTag({
+    content: ".rank-step { view-timeline-inset: 0 64px }",
+  });
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
+  await expect(terminal).toBeInViewport({ ratio: 1 });
+  await expect(terminal).toHaveCSS("opacity", "1");
+  await expect(terminal.locator(".rank-detail")).toHaveCSS("opacity", "1");
+  await expect
+    .poll(() =>
+      terminal.evaluate((el) => getComputedStyle(el, "::after").opacity),
+    )
+    .toBe("1");
+});
+
 test.describe("desktop keyboard", () => {
   test.use({ hasTouch: false, viewport: { width: 1280, height: 800 } });
 
