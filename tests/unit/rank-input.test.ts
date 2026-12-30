@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+
 import { MAX_RANK } from "../../src/rank-rules";
 
 test("HTML rank pattern accepts only ASCII/full-width integers from 2 to MAX_RANK", async () => {

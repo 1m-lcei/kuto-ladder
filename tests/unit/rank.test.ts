@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+
 import { generateBoundaries } from "../../scripts/precompute";
 import boundaries from "../../src/generated/rank-boundaries.json";
 import { calculatePath } from "../../src/rank";

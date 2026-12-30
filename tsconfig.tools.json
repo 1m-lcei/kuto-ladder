@@ -5,10 +5,5 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["bun"]
   },
-  "include": [
-    "vite.config.ts",
-    "playwright.config.ts",
-    "scripts/**/*.ts",
-    "tests/**/*.ts"
-  ]
+  "include": ["playwright.config.ts", "scripts/**/*.ts", "tests/**/*.ts"]
 }

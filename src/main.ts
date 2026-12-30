@@ -1,4 +1,3 @@
-// biome-ignore-all lint/style/noNonNullAssertion: Elements are owned by the static HTML/templates.
 import "./theme";
 import "./menu";
 import { calculatePath } from "./rank";

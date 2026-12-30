@@ -1,4 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
+
 import {
   getNextRankRange,
   MAX_RANK,

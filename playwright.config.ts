@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
+
 import { defineConfig } from "playwright/test";
 
 // Confine profiles to this test process; do not change the user's environment.
@@ -9,6 +10,7 @@ process.env.TEMP = process.env.TMP = process.env.TMPDIR = temporary;
 
 const baseURL =
   process.env.TEST_BASE_URL ?? "http://127.0.0.1:4173/kuto-ladder/";
+export const devURL = "http://127.0.0.1:5174/kuto-ladder/";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -33,12 +35,20 @@ export default defineConfig({
   },
   webServer: process.env.TEST_BASE_URL
     ? undefined
-    : {
-        command: "bun run preview",
-        url: baseURL,
-        reuseExistingServer: false,
-        timeout: 30_000,
-      },
+    : [
+        {
+          command: "bun run preview",
+          url: baseURL,
+          reuseExistingServer: false,
+          timeout: 30_000,
+        },
+        {
+          command: "bun run dev",
+          url: devURL,
+          env: { PORT: new URL(devURL).port },
+          timeout: 30_000,
+        },
+      ],
   projects: [
     { name: "chromium", use: { browserName: "chromium" } },
     { name: "firefox", use: { browserName: "firefox" } },

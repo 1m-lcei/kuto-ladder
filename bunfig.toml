@@ -1,2 +1,11 @@
 [test]
 root = "./tests/unit"
+
+[fmt]
+sortImports = true
+ignorePatterns = [
+  "public/",
+  "src/generated/",
+  "tests/reference/",
+  "skills-lock.json",
+]

@@ -1,4 +1,3 @@
-// biome-ignore-all lint/style/noNonNullAssertion: Elements are owned by the static HTML/templates.
 const trigger = document.querySelector<HTMLButtonElement>("#menu-trigger")!;
 const menu = document.querySelector<HTMLElement>("#header-menu")!;
 const aboutTrigger =

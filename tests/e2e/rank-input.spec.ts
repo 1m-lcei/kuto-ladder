@@ -1,5 +1,5 @@
-// biome-ignore-all lint/style/noNonNullAssertion: The static application owns these elements.
 import { expect, test } from "playwright/test";
+
 import { calculatePath } from "../reference/rankCalculator";
 import { referenceData } from "../reference/rankData";
 import { expectIcons } from "./helpers";

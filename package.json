@@ -5,26 +5,23 @@
   "type": "module",
   "packageManager": "bun@1.5.0",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.tools.json",
+    "dev": "bun scripts/dev.ts",
+    "build": "bun scripts/build.ts",
+    "typecheck": "bun check --no-script -p tsconfig.json && bun check --no-script -p tsconfig.tools.json",
     "precompute": "bun scripts/precompute.ts",
-    "fix": "biome check --write .",
-    "check": "biome check .",
+    "fix": "bun lint --fix && bun fmt",
+    "check": "bun lint --max-warnings 0 && bun fmt --check",
     "test": "bun test",
     "test:e2e": "playwright test --project=chromium --project=firefox --project=webkit",
     "test:edge": "playwright test --project=msedge",
     "test:smoke": "playwright test --project=chromium --grep @smoke",
-    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "preview": "bun scripts/preview.ts",
     "verify": "bun run check && bun run typecheck && bun test && bun run build && bun run test:e2e"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
     "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",
     "playwright": "1.66.1",
-    "typescript": "~7.1.2",
-    "unpdf": "3.1.0",
-    "vite": "^8.4.4"
+    "unpdf": "3.1.0"
   }
 }

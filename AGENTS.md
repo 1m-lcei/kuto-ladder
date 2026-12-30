@@ -1,4 +1,5 @@
 <!-- CODEGRAPH_START -->
+
 ## CodeGraph
 
 If `.codegraph/` exists, use `codegraph explore` before searching or reading code.
@@ -8,7 +9,7 @@ Do not create an index if one is absent.
 # Project guidance
 
 Japanese Tactical Challenge rank-path application. Static HTML/CSS and
-TypeScript; Bun, Vite and Biome. No runtime dependencies.
+TypeScript with Bun. No runtime dependencies.
 
 Keep `README.md` limited to the public project overview and fan-project notice.
 Repository-specific development instructions belong here.
@@ -50,12 +51,14 @@ Repository-specific development instructions belong here.
 ## Development and verification
 
 Use the Bun version in `package.json` and preserve `bun.lock`.
-Biome owns formatting and imports.
+Bun handles linting, formatting, import sorting, type checking, unit tests,
+bundling and local servers. Playwright runs the browser tests.
 
 ```sh
 bun install --frozen-lockfile
 bun x playwright install chromium firefox webkit
 bun run dev             # http://localhost:5173/kuto-ladder/
+bun run fix             # bun lint --fix and bun fmt
 bun run verify          # check, typecheck, unit tests, build, browser tests
 ```
 

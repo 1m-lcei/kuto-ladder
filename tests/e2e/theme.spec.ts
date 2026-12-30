@@ -1,6 +1,7 @@
-// biome-ignore-all lint/style/noNonNullAssertion: The static application owns these elements.
 import assert from "node:assert/strict";
+
 import { expect, test } from "playwright/test";
+
 import { expectIcons } from "./helpers";
 
 test("theme preferences, toggles, keyboard controls and persisted legacy settings", async ({
