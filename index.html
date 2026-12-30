@@ -73,7 +73,7 @@
       })();
       // Deferred modules have finished loading or failed by DOMContentLoaded.
       document.addEventListener("DOMContentLoaded", () => {
-        if (document.getElementById("rank").disabled) {
+        if (document.querySelector("select[name=strategy]").disabled) {
           document.getElementById("load-error").hidden = false;
         }
       });
@@ -81,7 +81,11 @@
   </head>
   <body>
     <div class="page">
-      <nav class="toolbar" aria-label="表示とリンク">
+      <nav class="toolbar" aria-label="入力と表示の設定、リンク">
+        <label class="quick-mode" for="input-mode" hidden>
+          <input type="checkbox" id="input-mode" autocomplete="off" />
+          クイック
+        </label>
         <button
           id="theme-toggle"
           class="icon-button theme-toggle"
@@ -159,7 +163,7 @@
             >経路計算を開始できませんでした。通信環境を確認して、ページを再読み込みしてください。</span
           >
         </p>
-        <form novalidate class="rank-card">
+        <form novalidate class="rank-card" aria-label="順位の入力">
           <div class="rank-fields">
             <div class="rank-entry">
               <label for="rank">開始順位</label>
@@ -175,6 +179,14 @@
                 aria-describedby="rank-hint"
                 placeholder="2 ～ 15001"
               />
+              <div id="quick-entry" hidden>
+                <output id="quick-rank"><span></span><span></span></output>
+                <button type="button" id="backspace" aria-label="1桁戻す">
+                  <svg class="input-icon" aria-hidden="true">
+                    <use href="./icons.svg#backspace"></use>
+                  </svg>
+                </button>
+              </div>
               <span class="print-rank">—</span>
             </div>
             <select name="strategy" aria-label="経路戦略" disabled>
@@ -215,6 +227,18 @@
             </svg>
             <span>2〜15001の整数を入力してください。</span>
           </p>
+          <div id="quick-keys" role="group" aria-label="クイック入力" hidden>
+            <button type="button">1</button>
+            <button type="button">2</button>
+            <button type="button">3</button>
+            <button type="button">4</button>
+            <button type="button">5</button>
+            <button type="button">6</button>
+            <button type="button">7</button>
+            <button type="button">8</button>
+            <button type="button">9</button>
+            <button type="button">0</button>
+          </div>
         </form>
         <p id="path-summary" role="status"></p>
         <article id="result"></article>

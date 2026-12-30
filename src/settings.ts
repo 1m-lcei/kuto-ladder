@@ -9,6 +9,7 @@ export interface AppConfig {
   version: number;
   theme?: ThemePreference;
   strategy?: PathStrategy;
+  inputMode?: "normal" | "quick";
 }
 
 export function loadConfig(): AppConfig {
@@ -19,6 +20,10 @@ export function loadConfig(): AppConfig {
       if (parsed?.version === CONFIG_VERSION) {
         return {
           version: CONFIG_VERSION,
+          inputMode:
+            parsed.inputMode === "normal" || parsed.inputMode === "quick"
+              ? parsed.inputMode
+              : undefined,
           theme:
             parsed.theme === "system" ||
             parsed.theme === "light" ||

@@ -1,10 +1,19 @@
 import "./theme";
-import "./menu";
+import { isMenuActive } from "./menu";
 import { calculatePath } from "./rank";
 import type { PathStrategy } from "./rank-rules";
 import { loadConfig, saveConfig } from "./settings";
 
 const input = document.querySelector<HTMLInputElement>("#rank")!;
+const quickMode = document.querySelector<HTMLInputElement>("#input-mode")!;
+const rankLabel = document.querySelector<HTMLLabelElement>("label[for=rank]")!;
+const rankHint = document.querySelector<HTMLElement>("#rank-hint")!;
+const quickEntry = document.querySelector<HTMLElement>("#quick-entry")!;
+const quickRank = document.querySelector<HTMLOutputElement>("#quick-rank")!;
+const [tens, ones] = quickRank.querySelectorAll("span");
+const keys = document.querySelector<HTMLElement>("#quick-keys")!;
+const digitButtons = Array.from(keys.querySelectorAll("button"));
+const backspace = document.querySelector<HTMLButtonElement>("#backspace")!;
 const printRank = document.querySelector<HTMLElement>(".print-rank")!;
 const form = input.form!;
 const supportsHas = CSS.supports("selector(:has(*))");
@@ -12,11 +21,17 @@ const select = document.querySelector<HTMLSelectElement>(
   "select[name=strategy]",
 )!;
 const result = document.querySelector<HTMLElement>("#result")!;
+// Keep unchanged rows available while the first digit of a new pair is pending.
+const list = document.createElement("ol");
+list.className = "rank-path";
+// Preserve list semantics in Safari with list-style: none.
+list.setAttribute("role", "list");
 const summary = document.querySelector<HTMLElement>("#path-summary")!;
 const rowTemplate = document.querySelector<HTMLTemplateElement>("#path-step")!;
 const alertTemplate =
   document.querySelector<HTMLTemplateElement>("#result-alert")!;
 let rank: number | null = null;
+let digits = "";
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function alert(message: string) {
@@ -36,13 +51,6 @@ function render() {
       return;
     }
     const target = strategy === "target-second" ? 2 : 1;
-    let list = result.querySelector("ol");
-    if (!list) {
-      list = document.createElement("ol");
-      list.className = "rank-path";
-      // Preserve list semantics in Safari with list-style: none.
-      list.setAttribute("role", "list");
-    }
     for (let index = 0; index <= path.length; index++) {
       const step = path[index];
       const current = step?.currentRank ?? target;
@@ -83,14 +91,20 @@ function cancelParse() {
   clearTimeout(timer);
   timer = undefined;
 }
-function parseRank() {
-  cancelParse();
-  rank = input.validity.valid ? Number(input.value.normalize("NFKC")) : null;
+function setRank(value: number | null) {
+  rank = value;
   printRank.textContent = rank === null ? "—" : String(rank);
   render();
 }
+function readRank() {
+  return input.validity.valid ? Number(input.value.normalize("NFKC")) : null;
+}
+function parseRank() {
+  cancelParse();
+  setRank(readRank());
+}
 function schedule() {
-  if (form.classList.contains("composing")) return;
+  if (input.hidden || form.classList.contains("composing")) return;
   if (!supportsHas) {
     form.classList.toggle(
       "invalid-rank",
@@ -109,6 +123,87 @@ input.addEventListener("compositionend", () => {
   form.classList.remove("composing");
   schedule();
 });
+
+function showDigits(value: string) {
+  digits = value;
+  const current = value.length === 2 ? Number(value) : null;
+  tens.hidden = current !== null && current < 10;
+  tens.textContent = tens.hidden ? "" : (value[0] ?? "");
+  ones.textContent = value[1] ?? "";
+  backspace.ariaDisabled = String(!value);
+  for (const key of digitButtons) {
+    // Keep keyboard focus on 0 even when it can't be the next digit.
+    key.ariaDisabled = String(value === "0" && Number(key.textContent) < 2);
+  }
+  setRank(current);
+}
+
+keys.addEventListener("click", (event) => {
+  const key = event.target;
+  if (!(key instanceof HTMLButtonElement) || key.ariaDisabled === "true")
+    return;
+  // A completed pair is replaced by the next pair, without a clear step.
+  showDigits((digits.length === 1 ? digits : "") + key.textContent);
+  if (rank !== null) input.value = String(rank);
+});
+backspace.addEventListener("click", () => {
+  if (digits) showDigits(digits.slice(0, -1));
+});
+
+document.addEventListener("keydown", (event) => {
+  if (
+    !quickMode.checked ||
+    event.defaultPrevented ||
+    event.isComposing ||
+    event.repeat ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey
+  )
+    return;
+
+  // Use the character so Num Lock off keeps the keypad's navigation keys.
+  const { key, target } = event;
+  const button =
+    key === "Backspace" && !event.shiftKey
+      ? backspace
+      : digitButtons.find((digit) => digit.textContent === key);
+  if (!button || isMenuActive()) return;
+  if (
+    target instanceof HTMLElement &&
+    target !== quickMode &&
+    (target.isContentEditable || target.closest("input, textarea, select"))
+  )
+    return;
+
+  event.preventDefault();
+  button.click();
+});
+
+function setQuickMode(quick: boolean) {
+  cancelParse();
+  const current =
+    quick && !form.classList.contains("composing") ? readRank() : rank;
+  form.classList.remove("composing", "invalid-rank");
+  input.hidden = quick;
+  input.disabled = quick;
+  rankHint.hidden = quick;
+  quickEntry.hidden = !quick;
+  keys.hidden = !quick;
+  rankLabel.htmlFor = quick ? quickRank.id : input.id;
+  if (quick) {
+    showDigits(
+      current !== null && current < 100 ? String(current).padStart(2, "0") : "",
+    );
+  } else {
+    schedule();
+  }
+}
+quickMode.addEventListener("change", () => {
+  setQuickMode(quickMode.checked);
+  saveConfig({ inputMode: quickMode.checked ? "quick" : "normal" });
+});
+
 let restoreRankFocus = false;
 window.addEventListener("beforeprint", () => {
   restoreRankFocus = document.activeElement === input;
@@ -121,7 +216,8 @@ window.addEventListener("afterprint", () => {
     input.focus({ preventScroll: true });
   restoreRankFocus = false;
 });
-select.value = loadConfig().strategy ?? "efficient";
+const config = loadConfig();
+select.value = config.strategy ?? "efficient";
 select.addEventListener("change", () => {
   render();
   saveConfig({ strategy: select.value as PathStrategy });
@@ -129,6 +225,9 @@ select.addEventListener("change", () => {
 form.addEventListener("submit", (event) => event.preventDefault());
 input.disabled = false;
 select.disabled = false;
+quickMode.checked = config.inputMode === "quick";
+if (quickMode.checked) setQuickMode(true);
+quickMode.closest("label")!.hidden = false;
 // Browsers can restore control values after the module runs, without an input event.
 window.addEventListener("pageshow", () => {
   if (timer === undefined) schedule();

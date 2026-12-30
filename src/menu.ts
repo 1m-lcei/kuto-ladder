@@ -4,6 +4,14 @@ const aboutTrigger =
   document.querySelector<HTMLButtonElement>("#about-trigger")!;
 const about = document.querySelector<HTMLDialogElement>("#about-dialog")!;
 
+export function isMenuActive() {
+  return (
+    about.open ||
+    menu.matches(":focus-within") ||
+    (menu.hasAttribute("popover") && menu.matches(":popover-open"))
+  );
+}
+
 const printAbout = about
   .querySelector("section")!
   .cloneNode(true) as HTMLElement;

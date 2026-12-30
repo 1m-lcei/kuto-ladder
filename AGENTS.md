@@ -30,6 +30,9 @@ Repository-specific development instructions belong here.
   calculation without rewriting the input. Initial empty input has no error styling.
 - Composition cancels pending parsing; compositionend restarts it. Strategy
   changes use the last completed parse. Form submission must not navigate.
+- Default to normal input and remember the selected input mode. Quick input
+  uses two rows of five keys. Commit each pair (02–99) immediately, without
+  focusing the text field. Backspace removes one digit. Hide the keys in print.
 - Render the full path, including 138 matches and the terminal row. Reuse
   unchanged rows, preserve input focus and show an alert on rendering failure.
   Printing must include the complete path without animations.
